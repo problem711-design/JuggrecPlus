@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.example.juggrecplus"
+    applicationId = "com.aistudio.juggrec.k7m2qp"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
@@ -22,6 +22,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
+  // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
@@ -43,13 +45,14 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
+      // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      val debugKeystoreFile = file("${rootDir}/debug.keystore")
-      if (debugKeystoreFile.exists()) {
-        signingConfig = signingConfigs.getByName("debugConfig")
-      }
+      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
+      // AI Studio.
+      signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
   compileOptions {

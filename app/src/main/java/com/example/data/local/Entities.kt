@@ -46,6 +46,8 @@ data class PlayRecordEntity(
     @ColumnInfo(name = "bb_r") val bbR: Int,
     @ColumnInfo(name = "rb_s") val rbS: Int,
     @ColumnInfo(name = "rb_c") val rbC: Int,
+    @ColumnInfo(name = "grape", defaultValue = "0") val grape: Int = 0,
+    @ColumnInfo(name = "cherry", defaultValue = "0") val cherry: Int = 0,
     @ColumnInfo(name = "sel_tags") val selTags: List<String>,
 ) {
     fun toDomain(): PlayRecord = PlayRecord(
@@ -62,6 +64,8 @@ data class PlayRecordEntity(
         bbR = bbR,
         rbS = rbS,
         rbC = rbC,
+        grape = grape,
+        cherry = cherry,
         selTags = selTags,
     )
 
@@ -80,6 +84,8 @@ data class PlayRecordEntity(
             bbR = record.bbR,
             rbS = record.rbS,
             rbC = record.rbC,
+            grape = record.grape,
+            cherry = record.cherry,
             selTags = record.selTags,
         )
     }
@@ -107,5 +113,8 @@ data class DraftSessionEntity(
     @ColumnInfo(name = "bb_r") val bbR: Int = 0,
     @ColumnInfo(name = "rb_s") val rbS: Int = 0,
     @ColumnInfo(name = "rb_c") val rbC: Int = 0,
+    @ColumnInfo(name = "grape", defaultValue = "0") val grape: Int = 0,
+    @ColumnInfo(name = "cherry", defaultValue = "0") val cherry: Int = 0,
+    @ColumnInfo(name = "is_detail_mode", defaultValue = "0") val isDetailMode: Boolean = false,
     @ColumnInfo(name = "sel_tags") val selTags: List<String> = emptyList(),
 )

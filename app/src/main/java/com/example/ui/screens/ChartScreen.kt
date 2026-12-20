@@ -74,10 +74,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+import com.example.domain.PeriodSummary
+
 @Composable
 fun ChartScreen(
     filter: FilterState,
     masterTags: List<String>,
+    summary: PeriodSummary = DomainCalculator.summarize(emptyList()),
     chartPoints: List<ChartPoint>,
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
@@ -97,11 +100,10 @@ fun ChartScreen(
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilterPanel(
                 filter = filter,
@@ -149,7 +151,7 @@ fun ChartScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     ChartStatTile(
                         label = stringResource(R.string.chart_summary_peak),
@@ -167,6 +169,16 @@ fun ChartScreen(
                         label = stringResource(R.string.chart_summary_final),
                         value = DomainCalculator.formatSignedDiff(finalDiff),
                         color = if (finalDiff > 0) colors.win else if (finalDiff < 0) colors.loss else colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ChartStatTile(
+                        label = stringResource(R.string.summary_payout),
+                        value = summary.payoutText,
+                        color = when {
+                            summary.payoutPercent == null -> colors.textPrimary
+                            summary.payoutPercent >= 100.0 -> colors.win
+                            else -> colors.loss
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }

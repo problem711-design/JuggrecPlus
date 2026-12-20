@@ -84,11 +84,9 @@ fun AnalysisScreen(
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 680.dp)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "filter_panel") {
                 FilterPanel(
@@ -227,6 +225,9 @@ fun AnalysisScreen(
 @Composable
 private fun PeriodSummaryCard(summary: PeriodSummary) {
     val colors = JuggrecColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showManualOnly by remember { mutableStateOf(false) }
+
     val diffColor = when {
         summary.sumDiff > 0 -> colors.win
         summary.sumDiff < 0 -> colors.loss
@@ -249,10 +250,47 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.section_period_summary),
-                style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.section_period_summary),
+                    style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.FilterChip(
+                        selected = !showManualOnly,
+                        onClick = {
+                            com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                            showManualOnly = false
+                        },
+                        label = { Text("総合算", fontSize = 11.sp) },
+                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.accentMuted,
+                            selectedLabelColor = colors.accent,
+                        ),
+                        modifier = Modifier.height(32.dp),
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = showManualOnly,
+                        onClick = {
+                            com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                            showManualOnly = true
+                        },
+                        label = { Text("手動のみ", fontSize = 11.sp) },
+                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.accentMuted,
+                            selectedLabelColor = colors.accent,
+                        ),
+                        modifier = Modifier.height(32.dp),
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -301,8 +339,8 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = stringResource(R.string.metric_virtual_grape),
-                    value = summary.virtualGrapeText,
+                    label = if (showManualOnly) "手動ブドウ" else stringResource(R.string.metric_virtual_grape),
+                    value = if (showManualOnly) summary.manualGrapeText else summary.virtualGrapeText,
                     valueColor = colors.accent,
                     modifier = Modifier.weight(1f),
                 )
@@ -347,6 +385,11 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
                 FlagRow(stringResource(R.string.flag_bb_rare), summary.sumBbR, summary.bbRareProbText, colors.bb)
                 FlagRow(stringResource(R.string.flag_rb_solo), summary.sumRbS, summary.rbSoloProbText, colors.rb)
                 FlagRow(stringResource(R.string.flag_rb_cherry), summary.sumRbC, summary.rbCherryProbText, colors.rb)
+                HorizontalDivider(color = colors.outlineSubtle, modifier = Modifier.padding(vertical = 2.dp))
+                FlagRow("逆算ブドウ", null, summary.virtualGrapeText, colors.accent)
+                FlagRow("手動ブドウ", summary.sumGrape, summary.manualGrapeText, colors.accent)
+                FlagRow("チェリー確率", summary.sumCherryTotal, summary.cherryProbText, colors.textPrimary)
+                FlagRow("チェリー重複率", null, summary.cherryCoincideText, colors.textPrimary)
             }
         }
     }
@@ -435,7 +478,7 @@ private fun BonusPill(
 @Composable
 private fun FlagRow(
     label: String,
-    count: Int,
+    count: Int?,
     prob: String,
     accent: Color,
 ) {
@@ -452,7 +495,7 @@ private fun FlagRow(
             style = MaterialTheme.typography.bodyMedium.copy(color = accent, fontWeight = FontWeight.Medium),
         )
         Text(
-            text = "${count}回  ($prob)",
+            text = if (count != null) "${count}回  ($prob)" else prob,
             style = TabularNumStyle.copy(fontSize = 13.sp, color = colors.textPrimary),
         )
     }

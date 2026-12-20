@@ -51,6 +51,9 @@ data class InputFormState(
     val bbR: Int = 0,
     val rbS: Int = 0,
     val rbC: Int = 0,
+    val grape: Int = 0,
+    val cherry: Int = 0,
+    val isDetailMode: Boolean = false,
     val selectedTags: List<String> = emptyList(),
 ) {
     val prevG: Int get() = prevGText.toIntOrNull()?.coerceAtLeast(0) ?: 0
@@ -66,6 +69,8 @@ data class InputFormState(
         FlagType.BB_RARE -> bbR
         FlagType.RB_SOLO -> rbS
         FlagType.RB_CHERRY -> rbC
+        FlagType.GRAPE -> grape
+        FlagType.CHERRY_SOLO -> cherry
     }
 }
 
@@ -148,6 +153,9 @@ class JuggrecViewModel(
             bbR = core.form.bbR,
             rbS = core.form.rbS,
             rbC = core.form.rbC,
+            grape = core.form.grape,
+            cherry = core.form.cherry,
+            isDetailMode = core.form.isDetailMode,
         )
         val filtered = DomainCalculator.filterRecords(
             records = data.records,
@@ -201,6 +209,9 @@ class JuggrecViewModel(
             bbR = draft.bbR,
             rbS = draft.rbS,
             rbC = draft.rbC,
+            grape = draft.grape,
+            cherry = draft.cherry,
+            isDetailMode = draft.isDetailMode,
             selectedTags = draft.selTags,
         )
     }
@@ -224,6 +235,9 @@ class JuggrecViewModel(
                     bbR = form.bbR,
                     rbS = form.rbS,
                     rbC = form.rbC,
+                    grape = form.grape,
+                    cherry = form.cherry,
+                    isDetailMode = form.isDetailMode,
                     selTags = form.selectedTags,
                 ),
             )
@@ -283,8 +297,31 @@ class JuggrecViewModel(
                 FlagType.BB_RARE -> state.copy(bbR = (state.bbR + delta).coerceAtLeast(0))
                 FlagType.RB_SOLO -> state.copy(rbS = (state.rbS + delta).coerceAtLeast(0))
                 FlagType.RB_CHERRY -> state.copy(rbC = (state.rbC + delta).coerceAtLeast(0))
+                FlagType.GRAPE -> state.copy(grape = (state.grape + delta).coerceAtLeast(0))
+                FlagType.CHERRY_SOLO -> state.copy(cherry = (state.cherry + delta).coerceAtLeast(0))
             }
         }
+        persistDraft()
+    }
+
+    fun setFlagCount(flag: FlagType, count: Int) {
+        val sanitized = count.coerceAtLeast(0)
+        formState.update { state ->
+            when (flag) {
+                FlagType.BB_SOLO -> state.copy(bbS = sanitized)
+                FlagType.BB_CHERRY -> state.copy(bbC = sanitized)
+                FlagType.BB_RARE -> state.copy(bbR = sanitized)
+                FlagType.RB_SOLO -> state.copy(rbS = sanitized)
+                FlagType.RB_CHERRY -> state.copy(rbC = sanitized)
+                FlagType.GRAPE -> state.copy(grape = sanitized)
+                FlagType.CHERRY_SOLO -> state.copy(cherry = sanitized)
+            }
+        }
+        persistDraft()
+    }
+
+    fun toggleDetailMode(enabled: Boolean) {
+        formState.update { it.copy(isDetailMode = enabled) }
         persistDraft()
     }
 
@@ -328,6 +365,8 @@ class JuggrecViewModel(
             bbR = record.bbR,
             rbS = record.rbS,
             rbC = record.rbC,
+            grape = record.grape,
+            cherry = record.cherry,
             selectedTags = record.selTags,
         )
         currentTab.value = MainTab.COUNTER
@@ -360,6 +399,8 @@ class JuggrecViewModel(
             bbR = form.bbR,
             rbS = form.rbS,
             rbC = form.rbC,
+            grape = form.grape,
+            cherry = form.cherry,
             selTags = form.selectedTags,
         )
         viewModelScope.launch {

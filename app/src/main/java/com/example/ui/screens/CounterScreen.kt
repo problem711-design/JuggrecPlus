@@ -84,6 +84,10 @@ import com.example.ui.theme.TabularNumStyle
 import com.example.ui.util.HapticsHelper
 import kotlinx.coroutines.delay
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CounterScreen(
@@ -98,6 +102,8 @@ fun CounterScreen(
     onPrevRbChange: (String) -> Unit,
     onDiffChange: (String) -> Unit,
     onAdjustFlag: (FlagType, Int) -> Unit,
+    onSetFlagCount: (FlagType, Int) -> Unit = { _, _ -> },
+    onToggleDetailMode: (Boolean) -> Unit = {},
     onToggleTag: (String) -> Unit,
     onOpenTagManager: () -> Unit,
     onSave: () -> Unit,
@@ -109,32 +115,32 @@ fun CounterScreen(
     val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var directInputFlag by remember { mutableStateOf<FlagType?>(null) }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AnimatedVisibility(visible = form.isEditing) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = colors.alertContainer,
                     border = BorderStroke(1.dp, colors.alert),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(
@@ -154,7 +160,10 @@ fun CounterScreen(
                             )
                         }
                         TextButton(
-                            onClick = onCancelEdit,
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                onCancelEdit()
+                            },
                             modifier = Modifier.testTag("cancel_edit_button"),
                         ) {
                             Icon(
@@ -173,14 +182,14 @@ fun CounterScreen(
             // 1. 基本情報の入力欄（最上部）
             Card(
                 colors = CardDefaults.cardColors(containerColor = colors.surface),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, colors.outlineSubtle),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -192,7 +201,10 @@ fun CounterScreen(
                             style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
                         )
                         TextButton(
-                            onClick = { showClearConfirm = true },
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                showClearConfirm = true
+                            },
                             modifier = Modifier.testTag("clear_input_button"),
                         ) {
                             Icon(
@@ -210,13 +222,16 @@ fun CounterScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { showDatePicker = true }
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                HapticsHelper.vibrateOnClick(context)
+                                showDatePicker = true
+                            }
                             .semantics { contentDescription = dateCd }
                             .testTag("input_date_button"),
                         color = colors.surfaceElevated,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, colors.outlineStrong),
                     ) {
                         Row(
@@ -330,14 +345,26 @@ fun CounterScreen(
                             text = stringResource(R.string.section_counters),
                             style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
                         )
-                        Text(
-                            text = "BB ${calc.myBB} / RB ${calc.myRB}",
-                            style = TabularNumStyle.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textSecondary,
-                            ),
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.toggle_detail_mode),
+                                style = MaterialTheme.typography.bodySmall.copy(color = colors.textSecondary),
+                            )
+                            Switch(
+                                checked = form.isDetailMode,
+                                onCheckedChange = { enabled ->
+                                    HapticsHelper.vibrateOnClick(context)
+                                    onToggleDetailMode(enabled)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = colors.accent,
+                                    checkedTrackColor = colors.accentMuted,
+                                ),
+                            )
+                        }
                     }
 
                     CounterRow(
@@ -351,6 +378,10 @@ fun CounterScreen(
                             HapticsHelper.vibrateTick(context)
                             onAdjustFlag(FlagType.BB_SOLO, delta)
                         },
+                        onDirectInput = {
+                            HapticsHelper.vibrateOnClick(context)
+                            directInputFlag = FlagType.BB_SOLO
+                        },
                     )
                     CounterRow(
                         flag = FlagType.BB_CHERRY,
@@ -363,6 +394,10 @@ fun CounterScreen(
                             HapticsHelper.vibrateTick(context)
                             onAdjustFlag(FlagType.BB_CHERRY, delta)
                         },
+                        onDirectInput = {
+                            HapticsHelper.vibrateOnClick(context)
+                            directInputFlag = FlagType.BB_CHERRY
+                        },
                     )
                     CounterRow(
                         flag = FlagType.BB_RARE,
@@ -374,6 +409,10 @@ fun CounterScreen(
                         onAdjust = { delta ->
                             HapticsHelper.vibrateTick(context)
                             onAdjustFlag(FlagType.BB_RARE, delta)
+                        },
+                        onDirectInput = {
+                            HapticsHelper.vibrateOnClick(context)
+                            directInputFlag = FlagType.BB_RARE
                         },
                     )
                     HorizontalDivider(color = colors.outlineSubtle)
@@ -388,6 +427,10 @@ fun CounterScreen(
                             HapticsHelper.vibrateTick(context)
                             onAdjustFlag(FlagType.RB_SOLO, delta)
                         },
+                        onDirectInput = {
+                            HapticsHelper.vibrateOnClick(context)
+                            directInputFlag = FlagType.RB_SOLO
+                        },
                     )
                     CounterRow(
                         flag = FlagType.RB_CHERRY,
@@ -400,7 +443,47 @@ fun CounterScreen(
                             HapticsHelper.vibrateTick(context)
                             onAdjustFlag(FlagType.RB_CHERRY, delta)
                         },
+                        onDirectInput = {
+                            HapticsHelper.vibrateOnClick(context)
+                            directInputFlag = FlagType.RB_CHERRY
+                        },
                     )
+
+                    if (form.isDetailMode) {
+                        HorizontalDivider(color = colors.outlineSubtle)
+                        CounterRow(
+                            flag = FlagType.GRAPE,
+                            label = stringResource(R.string.flag_grape),
+                            count = form.grape,
+                            probText = calc.flagProbTexts[FlagType.GRAPE] ?: "1/-",
+                            accent = colors.win,
+                            containerTint = colors.winContainer,
+                            onAdjust = { delta ->
+                                HapticsHelper.vibrateTick(context)
+                                onAdjustFlag(FlagType.GRAPE, delta)
+                            },
+                            onDirectInput = {
+                                HapticsHelper.vibrateOnClick(context)
+                                directInputFlag = FlagType.GRAPE
+                            },
+                        )
+                        CounterRow(
+                            flag = FlagType.CHERRY_SOLO,
+                            label = stringResource(R.string.flag_cherry_solo),
+                            count = form.cherry,
+                            probText = calc.flagProbTexts[FlagType.CHERRY_SOLO] ?: "1/-",
+                            accent = colors.accent,
+                            containerTint = colors.accentMuted,
+                            onAdjust = { delta ->
+                                HapticsHelper.vibrateTick(context)
+                                onAdjustFlag(FlagType.CHERRY_SOLO, delta)
+                            },
+                            onDirectInput = {
+                                HapticsHelper.vibrateOnClick(context)
+                                directInputFlag = FlagType.CHERRY_SOLO
+                            },
+                        )
+                    }
                 }
             }
 
@@ -437,9 +520,12 @@ fun CounterScreen(
                             )
                         }
                         OutlinedButton(
-                            onClick = onOpenTagManager,
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                onOpenTagManager()
+                            },
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = 40.dp)
                                 .testTag("open_tag_manager_button"),
                         ) {
                             Text(stringResource(R.string.button_manage_tags), color = colors.accent)
@@ -447,14 +533,17 @@ fun CounterScreen(
                     }
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         masterTags.forEach { tag ->
                             val selected = tag in form.selectedTags
                             FilterChip(
                                 selected = selected,
-                                onClick = { onToggleTag(tag) },
+                                onClick = {
+                                    HapticsHelper.vibrateOnClick(context)
+                                    onToggleTag(tag)
+                                },
                                 label = {
                                     Text(
                                         text = tag,
@@ -475,9 +564,7 @@ fun CounterScreen(
                                     borderColor = colors.outlineSubtle,
                                     selectedBorderColor = colors.accent,
                                 ),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("form_tag_chip_$tag"),
+                                modifier = Modifier.testTag("form_tag_chip_$tag"),
                             )
                         }
                     }
@@ -540,6 +627,88 @@ fun CounterScreen(
             onDismiss = { showClearConfirm = false },
         )
     }
+
+    directInputFlag?.let { flag ->
+        val title = when (flag) {
+            FlagType.BB_SOLO -> stringResource(R.string.flag_bb_solo)
+            FlagType.BB_CHERRY -> stringResource(R.string.flag_bb_cherry)
+            FlagType.BB_RARE -> stringResource(R.string.flag_bb_rare)
+            FlagType.RB_SOLO -> stringResource(R.string.flag_rb_solo)
+            FlagType.RB_CHERRY -> stringResource(R.string.flag_rb_cherry)
+            FlagType.GRAPE -> stringResource(R.string.flag_grape)
+            FlagType.CHERRY_SOLO -> stringResource(R.string.flag_cherry_solo)
+        }
+        DirectInputDialog(
+            title = title,
+            initialCount = form.flagCount(flag),
+            onConfirm = { newCount ->
+                onSetFlagCount(flag, newCount)
+                directInputFlag = null
+            },
+            onDismiss = { directInputFlag = null },
+        )
+    }
+}
+
+@Composable
+private fun DirectInputDialog(
+    title: String,
+    initialCount: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = JuggrecColors.current
+    var textValue by remember { mutableStateOf(initialCount.toString()) }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = stringResource(R.string.direct_input_title, title),
+                style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary, fontWeight = FontWeight.Bold),
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.direct_input_desc),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = colors.textSecondary),
+                )
+                OutlinedTextField(
+                    value = textValue,
+                    onValueChange = { raw -> textValue = raw.filter { it.isDigit() }.take(5) },
+                    singleLine = true,
+                    textStyle = TabularNumStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accent,
+                        unfocusedBorderColor = colors.outlineStrong,
+                        cursorColor = colors.accent,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val count = textValue.toIntOrNull() ?: 0
+                    onConfirm(count)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+            }
+        },
+    )
 }
 
 @Composable
@@ -576,7 +745,7 @@ private fun ProbabilitySummaryCard(
             // Primary emphasis: current combined & bonus probabilities (自戦データ / 台総合)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatsStrip(
                     title = stringResource(R.string.summary_my_stats),
@@ -584,6 +753,8 @@ private fun ProbabilitySummaryCard(
                     combined = calc.myCombinedText,
                     bb = calc.myBbText,
                     rb = calc.myRbText,
+                    countBb = calc.myBB,
+                    countRb = calc.myRB,
                     highlightColor = colors.win,
                     modifier = Modifier.weight(1f),
                 )
@@ -593,6 +764,8 @@ private fun ProbabilitySummaryCard(
                     combined = calc.allCombinedText,
                     bb = calc.allBbText,
                     rb = calc.allRbText,
+                    countBb = form.prevBB + calc.myBB,
+                    countRb = form.prevRB + calc.myRB,
                     highlightColor = colors.alert,
                     modifier = Modifier.weight(1f),
                 )
@@ -600,60 +773,120 @@ private fun ProbabilitySummaryCard(
 
             // Compact secondary footer: small reverse grape prob, payout, and diff
             HorizontalDivider(color = colors.outlineSubtle)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (form.isDetailMode) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.summary_reverse_grape),
-                        style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
-                    )
-                    Text(
-                        text = calc.grapeText,
-                        style = TabularNumStyle.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.accent,
-                        ),
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = stringResource(R.string.summary_payout),
+                            text = stringResource(R.string.label_grape_prob),
                             style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
                         )
                         Text(
-                            text = calc.payoutText,
+                            text = if (form.grape > 0) calc.manualGrapeText else calc.grapeText,
                             style = TabularNumStyle.copy(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = payoutColor,
+                                color = colors.accent,
                             ),
                         )
                     }
-                    if (form.diff != 0) {
-                        val diffColor = if (form.diff > 0) colors.win else colors.loss
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Text(
-                            text = DomainCalculator.formatSignedDiff(form.diff),
+                            text = stringResource(R.string.label_cherry_prob),
+                            style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                        )
+                        Text(
+                            text = calc.cherryProbText,
                             style = TabularNumStyle.copy(
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = diffColor,
+                                color = colors.accent,
                             ),
                         )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.label_cherry_coincide),
+                            style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                        )
+                        Text(
+                            text = calc.cherryCoincideText,
+                            style = TabularNumStyle.copy(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accent,
+                            ),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.summary_reverse_grape),
+                            style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                        )
+                        Text(
+                            text = calc.grapeText,
+                            style = TabularNumStyle.copy(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accent,
+                            ),
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.summary_payout),
+                                style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                            )
+                            Text(
+                                text = calc.payoutText,
+                                style = TabularNumStyle.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = payoutColor,
+                                ),
+                            )
+                        }
+                        if (form.diff != 0) {
+                            val diffColor = if (form.diff > 0) colors.win else colors.loss
+                            Text(
+                                text = DomainCalculator.formatSignedDiff(form.diff),
+                                style = TabularNumStyle.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = diffColor,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -668,10 +901,13 @@ private fun StatsStrip(
     combined: String,
     bb: String,
     rb: String,
+    countBb: Int,
+    countRb: Int,
     highlightColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val totalCount = countBb + countRb
     Surface(
         modifier = modifier,
         color = colors.surfaceElevated,
@@ -700,25 +936,39 @@ private fun StatsStrip(
                     ),
                 )
             }
-            Text(
-                text = combined,
-                style = TabularNumStyle.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = highlightColor,
-                ),
-            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = combined,
+                    style = TabularNumStyle.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = highlightColor,
+                    ),
+                )
+                Text(
+                    text = "(${totalCount}回)",
+                    style = TabularNumStyle.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = highlightColor.copy(alpha = 0.85f),
+                    ),
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "B $bb",
-                    style = TabularNumStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.bb),
+                    text = "B $bb ($countBb)",
+                    style = TabularNumStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = colors.bb),
                 )
                 Text(
-                    text = "R $rb",
-                    style = TabularNumStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.rb),
+                    text = "R $rb ($countRb)",
+                    style = TabularNumStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = colors.rb),
                 )
             }
         }
@@ -734,6 +984,7 @@ private fun CounterRow(
     accent: Color,
     containerTint: Color,
     onAdjust: (Int) -> Unit,
+    onDirectInput: () -> Unit,
 ) {
     val colors = JuggrecColors.current
     var pulse by remember { mutableStateOf(false) }
@@ -763,17 +1014,35 @@ private fun CounterRow(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    maxLines = 1,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            color = accent,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                    )
+                    IconButton(
+                        onClick = onDirectInput,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .testTag("counter_direct_input_${flag.name.lowercase()}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.direct_input_title, label),
+                            tint = colors.accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
                 Text(
                     text = probText,
                     style = TabularNumStyle.copy(

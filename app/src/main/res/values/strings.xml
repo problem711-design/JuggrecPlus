@@ -155,4 +155,14 @@
     <string name="msg_backup_invalid">JSONの解析に失敗しました：%1$s</string>
     <string name="msg_backup_imported_merge">%1$d件を統合インポートしました（重複スキップ：%2$d件 / タグ追加：%3$d件）</string>
     <string name="msg_backup_imported_overwrite">%1$d件を上書き復元しました（タグ追加：%2$d件）</string>
+
+    <!-- Direct Input & Detail Mode -->
+    <string name="direct_input_title">%1$s 直接入力</string>
+    <string name="direct_input_desc">カウント数を直接入力して修正します。</string>
+    <string name="toggle_detail_mode">詳細モード（小役手動カウント）</string>
+    <string name="flag_grape">ブドウ</string>
+    <string name="flag_cherry_solo">非重複チェリー</string>
+    <string name="label_grape_prob">ブドウ確率</string>
+    <string name="label_cherry_prob">チェリー確率</string>
+    <string name="label_cherry_coincide">チェリー重複率</string>
 </resources>

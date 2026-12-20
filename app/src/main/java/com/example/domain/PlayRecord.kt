@@ -17,6 +17,8 @@ data class PlayRecord(
     val bbR: Int = 0,
     val rbS: Int = 0,
     val rbC: Int = 0,
+    val grape: Int = 0,
+    val cherry: Int = 0,
     val selTags: List<String> = emptyList(),
 ) {
     val myG: Int
@@ -52,6 +54,8 @@ enum class FlagType(
     BB_RARE(true),
     RB_SOLO(false),
     RB_CHERRY(false),
+    GRAPE(false),
+    CHERRY_SOLO(false),
 }
 
 enum class PeriodFilter {

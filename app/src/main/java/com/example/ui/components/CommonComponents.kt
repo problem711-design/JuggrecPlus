@@ -81,6 +81,7 @@ fun ModelHeaderBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     val dropdownCd = stringResource(R.string.cd_model_dropdown)
 
@@ -93,48 +94,32 @@ fun ModelHeaderBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(modifier = Modifier.weight(0.9f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(colors.accent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "7",
-                                style = TabularNumStyle.copy(
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onAccent,
-                                ),
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                color = colors.accent,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = colors.accent,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
                 Box(modifier = Modifier.weight(1.3f)) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { expanded = true }
+                            .clickable {
+                                com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                                expanded = true
+                            }
                             .semantics { contentDescription = dropdownCd }
                             .testTag("model_selector_button"),
                         color = colors.surfaceElevated,
@@ -144,7 +129,7 @@ fun ModelHeaderBar(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -221,6 +206,7 @@ fun FilterPanel(
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val colors = JuggrecColors.current
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
@@ -232,25 +218,28 @@ fun FilterPanel(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Order: 今月・今週・今日・全期間
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PeriodButton(
                     label = stringResource(R.string.filter_month),
                     selected = filter.period == PeriodFilter.MONTH,
-                    onClick = { onPeriodSelected(PeriodFilter.MONTH) },
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.MONTH)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_month"),
@@ -258,7 +247,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_week),
                     selected = filter.period == PeriodFilter.WEEK,
-                    onClick = { onPeriodSelected(PeriodFilter.WEEK) },
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.WEEK)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_week"),
@@ -266,7 +258,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_today),
                     selected = filter.period == PeriodFilter.TODAY,
-                    onClick = { onPeriodSelected(PeriodFilter.TODAY) },
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.TODAY)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_today"),
@@ -274,7 +269,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_all),
                     selected = filter.period == PeriodFilter.ALL && filter.startDate == null && filter.endDate == null,
-                    onClick = { onPeriodSelected(PeriodFilter.ALL) },
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.ALL)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_all"),
@@ -283,14 +281,20 @@ fun FilterPanel(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DateFilterButton(
                     label = stringResource(R.string.filter_start_date),
                     value = filter.startDate,
-                    onClick = { pickingStart = true },
-                    onClear = if (filter.startDate != null) ({ onStartDateChange(null) }) else null,
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        pickingStart = true
+                    },
+                    onClear = if (filter.startDate != null) ({
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onStartDateChange(null)
+                    }) else null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_start_date_button"),
@@ -299,8 +303,14 @@ fun FilterPanel(
                 DateFilterButton(
                     label = stringResource(R.string.filter_end_date),
                     value = filter.endDate,
-                    onClick = { pickingEnd = true },
-                    onClear = if (filter.endDate != null) ({ onEndDateChange(null) }) else null,
+                    onClick = {
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        pickingEnd = true
+                    },
+                    onClear = if (filter.endDate != null) ({
+                        com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                        onEndDateChange(null)
+                    }) else null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_end_date_button"),
@@ -319,7 +329,10 @@ fun FilterPanel(
                     )
                     if (hasActiveFilters) {
                         TextButton(
-                            onClick = onReset,
+                            onClick = {
+                                com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                                onReset()
+                            },
                             modifier = Modifier.testTag("filter_reset_button"),
                         ) {
                             Icon(
@@ -333,14 +346,17 @@ fun FilterPanel(
                     }
                 }
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     masterTags.forEach { tag ->
                         val selected = tag in filter.requiredTags
                         FilterChip(
                             selected = selected,
-                            onClick = { onToggleTag(tag) },
+                            onClick = {
+                                com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                                onToggleTag(tag)
+                            },
                             label = {
                                 Text(
                                     text = tag,
@@ -361,9 +377,7 @@ fun FilterPanel(
                                 borderColor = colors.outlineSubtle,
                                 selectedBorderColor = colors.accent,
                             ),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("filter_tag_chip_$tag"),
+                            modifier = Modifier.testTag("filter_tag_chip_$tag"),
                         )
                     }
                 }
@@ -373,7 +387,10 @@ fun FilterPanel(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(
-                        onClick = onReset,
+                        onClick = {
+                            com.example.ui.util.HapticsHelper.vibrateOnClick(context)
+                            onReset()
+                        },
                         modifier = Modifier.testTag("filter_reset_button"),
                     ) {
                         Icon(
