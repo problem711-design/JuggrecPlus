@@ -17,3 +17,6 @@ local.properties
 gradle/gradle-daemon-jvm.properties
 
 /.idea/
+keystore.properties
+*.jks
+*.keystore
