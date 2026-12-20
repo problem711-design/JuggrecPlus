@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,12 +57,20 @@ import com.example.ui.state.FilterState
 import com.example.ui.state.JuggrecViewModel
 import com.example.ui.theme.JuggrecColors
 import com.example.ui.theme.TabularNumStyle
+import com.example.ui.util.HapticsHelper
+
+private enum class AnalysisDisplayMode {
+    COMBINED,
+    MANUAL_ONLY,
+}
 
 @Composable
 fun AnalysisScreen(
+    selectedModel: JugglerModel = JugglerModel.ALL,
     filter: FilterState,
     masterTags: List<String>,
     summary: PeriodSummary,
+    manualOnlySummary: PeriodSummary = summary,
     filteredRecords: List<PlayRecord>,
     displayLimit: Int,
     onPeriodSelected: (PeriodFilter) -> Unit,
@@ -77,130 +84,158 @@ fun AnalysisScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<PlayRecord?>(null) }
+    var displayMode by remember(selectedModel) { mutableStateOf(AnalysisDisplayMode.COMBINED) }
     val visibleRecords = remember(filteredRecords, displayLimit) {
         filteredRecords.take(displayLimit)
     }
 
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "filter_panel") {
-                FilterPanel(
-                    filter = filter,
-                    masterTags = masterTags,
-                    onPeriodSelected = onPeriodSelected,
-                    onStartDateChange = onStartDateChange,
-                    onEndDateChange = onEndDateChange,
-                    onToggleTag = onToggleFilterTag,
-                    onReset = onResetFilters,
+    val isSpecificModel = selectedModel != JugglerModel.ALL
+    val activeSummary = if (isSpecificModel && displayMode == AnalysisDisplayMode.MANUAL_ONLY) {
+        manualOnlySummary
+    } else {
+        summary
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "filter_panel") {
+            FilterPanel(
+                filter = filter,
+                masterTags = masterTags,
+                onPeriodSelected = onPeriodSelected,
+                onStartDateChange = onStartDateChange,
+                onEndDateChange = onEndDateChange,
+                onToggleTag = onToggleFilterTag,
+                onReset = onResetFilters,
+            )
+        }
+
+        item(key = "summary_card") {
+            PeriodSummaryCard(
+                isSpecificModel = isSpecificModel,
+                displayMode = displayMode,
+                onDisplayModeChange = {
+                    HapticsHelper.vibrateOnClick(context)
+                    displayMode = it
+                },
+                summary = activeSummary,
+            )
+        }
+
+        item(key = "history_header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 2.dp, end = 2.dp, top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.section_history),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        R.string.history_count,
+                        filteredRecords.size,
+                        visibleRecords.size,
+                    ),
+                    style = TabularNumStyle.copy(fontSize = 11.5.sp, color = colors.textSecondary),
                 )
             }
+        }
 
-            item(key = "summary_card") {
-                PeriodSummaryCard(summary = summary)
-            }
-
-            item(key = "history_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+        if (filteredRecords.isEmpty()) {
+            item(key = "empty_history") {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.outlineSubtle),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.History,
                             contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp),
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(32.dp),
                         )
                         Text(
-                            text = stringResource(R.string.section_history),
-                            style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
+                            text = stringResource(R.string.history_empty_title),
+                            style = MaterialTheme.typography.titleSmall.copy(color = colors.textPrimary),
+                        )
+                        Text(
+                            text = stringResource(R.string.history_empty_body),
+                            style = MaterialTheme.typography.bodySmall.copy(color = colors.textSecondary),
                         )
                     }
-                    Text(
-                        text = stringResource(
-                            R.string.history_count,
-                            filteredRecords.size,
-                            visibleRecords.size,
-                        ),
-                        style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textSecondary),
-                    )
                 }
             }
+        } else {
+            items(visibleRecords, key = { it.ts }) { record ->
+                HistoryRecordCard(
+                    record = record,
+                    onEdit = {
+                        HapticsHelper.vibrateOnClick(context)
+                        onEditRecord(record)
+                    },
+                    onDelete = {
+                        HapticsHelper.vibrateOnClick(context)
+                        pendingDelete = record
+                    },
+                )
+            }
 
-            if (filteredRecords.isEmpty()) {
-                item(key = "empty_history") {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = colors.surface),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, colors.outlineSubtle),
+            if (filteredRecords.size > visibleRecords.size) {
+                item(key = "load_more") {
+                    OutlinedButton(
+                        onClick = {
+                            HapticsHelper.vibrateOnClick(context)
+                            onLoadMore()
+                        },
+                        border = BorderStroke(1.dp, colors.accent),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 42.dp)
+                            .testTag("history_load_more_button"),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
-                                contentDescription = null,
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(36.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.history_empty_title),
-                                style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
-                            )
-                            Text(
-                                text = stringResource(R.string.history_empty_body),
-                                style = MaterialTheme.typography.bodyMedium.copy(color = colors.textSecondary),
-                            )
-                        }
-                    }
-                }
-            } else {
-                items(visibleRecords, key = { it.ts }) { record ->
-                    HistoryRecordCard(
-                        record = record,
-                        onEdit = { onEditRecord(record) },
-                        onDelete = { pendingDelete = record },
-                    )
-                }
-
-                if (filteredRecords.size > visibleRecords.size) {
-                    item(key = "load_more") {
-                        OutlinedButton(
-                            onClick = onLoadMore,
-                            border = BorderStroke(1.dp, colors.accent),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("history_load_more_button"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.history_load_more, JuggrecViewModel.PAGE_SIZE),
-                                color = colors.accent,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.history_load_more, JuggrecViewModel.PAGE_SIZE),
+                            color = colors.accent,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
                     }
                 }
             }
-
-            item(key = "bottom_spacer") { Spacer(Modifier.height(12.dp)) }
         }
+
+        item(key = "bottom_spacer") { Spacer(Modifier.height(6.dp)) }
     }
 
     pendingDelete?.let { target ->
@@ -223,11 +258,13 @@ fun AnalysisScreen(
 }
 
 @Composable
-private fun PeriodSummaryCard(summary: PeriodSummary) {
+private fun PeriodSummaryCard(
+    isSpecificModel: Boolean,
+    displayMode: AnalysisDisplayMode,
+    onDisplayModeChange: (AnalysisDisplayMode) -> Unit,
+    summary: PeriodSummary,
+) {
     val colors = JuggrecColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var showManualOnly by remember { mutableStateOf(false) }
-
     val diffColor = when {
         summary.sumDiff > 0 -> colors.win
         summary.sumDiff < 0 -> colors.loss
@@ -241,14 +278,14 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
 
     Card(
         colors = CardDefaults.cardColors(containerColor = colors.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -257,44 +294,34 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
             ) {
                 Text(
                     text = stringResource(R.string.section_period_summary),
-                    style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                    ),
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.FilterChip(
-                        selected = !showManualOnly,
-                        onClick = {
-                            com.example.ui.util.HapticsHelper.vibrateOnClick(context)
-                            showManualOnly = false
-                        },
-                        label = { Text("総合算", fontSize = 11.sp) },
-                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.accentMuted,
-                            selectedLabelColor = colors.accent,
-                        ),
-                        modifier = Modifier.height(32.dp),
-                    )
-                    androidx.compose.material3.FilterChip(
-                        selected = showManualOnly,
-                        onClick = {
-                            com.example.ui.util.HapticsHelper.vibrateOnClick(context)
-                            showManualOnly = true
-                        },
-                        label = { Text("手動のみ", fontSize = 11.sp) },
-                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.accentMuted,
-                            selectedLabelColor = colors.accent,
-                        ),
-                        modifier = Modifier.height(32.dp),
-                    )
+
+                // 個別機種選択時のみ「総合算 / 手動のみ」切替を表示（ALL時は従来表示を維持）
+                if (isSpecificModel) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ModeChip(
+                            label = stringResource(R.string.analysis_mode_combined),
+                            selected = displayMode == AnalysisDisplayMode.COMBINED,
+                            onClick = { onDisplayModeChange(AnalysisDisplayMode.COMBINED) },
+                            modifier = Modifier.testTag("analysis_mode_combined"),
+                        )
+                        ModeChip(
+                            label = stringResource(R.string.analysis_mode_manual_only),
+                            selected = displayMode == AnalysisDisplayMode.MANUAL_ONLY,
+                            onClick = { onDisplayModeChange(AnalysisDisplayMode.MANUAL_ONLY) },
+                            modifier = Modifier.testTag("analysis_mode_manual_only"),
+                        )
+                    }
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 MetricTile(
                     label = stringResource(R.string.metric_total_diff),
@@ -312,7 +339,7 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 MetricTile(
                     label = stringResource(R.string.metric_sessions),
@@ -330,7 +357,7 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 MetricTile(
                     label = stringResource(R.string.metric_total_g),
@@ -338,9 +365,23 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
                     valueColor = colors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
+                val grapeLabel = if (!isSpecificModel) {
+                    stringResource(R.string.metric_virtual_grape)
+                } else if (displayMode == AnalysisDisplayMode.MANUAL_ONLY) {
+                    stringResource(R.string.metric_manual_grape)
+                } else {
+                    stringResource(R.string.metric_combined_grape)
+                }
+                val grapeValue = if (!isSpecificModel) {
+                    summary.virtualGrapeText
+                } else if (displayMode == AnalysisDisplayMode.MANUAL_ONLY) {
+                    summary.manualGrapeText
+                } else {
+                    summary.combinedGrapeText
+                }
                 MetricTile(
-                    label = if (showManualOnly) "手動ブドウ" else stringResource(R.string.metric_virtual_grape),
-                    value = if (showManualOnly) summary.manualGrapeText else summary.virtualGrapeText,
+                    label = grapeLabel,
+                    value = grapeValue,
                     valueColor = colors.accent,
                     modifier = Modifier.weight(1f),
                 )
@@ -350,7 +391,7 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 BonusPill(
                     label = stringResource(R.string.metric_combined),
@@ -377,20 +418,91 @@ private fun PeriodSummaryCard(summary: PeriodSummary) {
 
             Text(
                 text = stringResource(R.string.section_flag_breakdown),
-                style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                style = MaterialTheme.typography.labelSmall.copy(color = colors.textSecondary),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FlagRow(stringResource(R.string.flag_bb_solo), summary.sumBbS, summary.bbSoloProbText, colors.bb)
                 FlagRow(stringResource(R.string.flag_bb_cherry), summary.sumBbC, summary.bbCherryProbText, colors.bb)
                 FlagRow(stringResource(R.string.flag_bb_rare), summary.sumBbR, summary.bbRareProbText, colors.bb)
                 FlagRow(stringResource(R.string.flag_rb_solo), summary.sumRbS, summary.rbSoloProbText, colors.rb)
                 FlagRow(stringResource(R.string.flag_rb_cherry), summary.sumRbC, summary.rbCherryProbText, colors.rb)
-                HorizontalDivider(color = colors.outlineSubtle, modifier = Modifier.padding(vertical = 2.dp))
-                FlagRow("逆算ブドウ", null, summary.virtualGrapeText, colors.accent)
-                FlagRow("手動ブドウ", summary.sumGrape, summary.manualGrapeText, colors.accent)
-                FlagRow("チェリー確率", summary.sumCherryTotal, summary.cherryProbText, colors.textPrimary)
-                FlagRow("チェリー重複率", null, summary.cherryCoincideText, colors.textPrimary)
             }
+
+            if (isSpecificModel) {
+                HorizontalDivider(color = colors.outlineSubtle)
+                Text(
+                    text = stringResource(R.string.section_manual_breakdown),
+                    style = MaterialTheme.typography.labelSmall.copy(color = colors.textSecondary),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (displayMode == AnalysisDisplayMode.COMBINED) {
+                        SimpleStatRow(
+                            label = stringResource(R.string.summary_reverse_grape),
+                            value = summary.virtualGrapeText,
+                            accent = colors.accent,
+                        )
+                        SimpleStatRow(
+                            label = stringResource(R.string.metric_manual_grape),
+                            value = if (summary.manualGrapeGames > 0) {
+                                "${summary.sumGrape}回  (${summary.manualGrapeText})"
+                            } else {
+                                "1/-"
+                            },
+                            accent = colors.win,
+                        )
+                    }
+                    SimpleStatRow(
+                        label = stringResource(R.string.metric_cherry_prob),
+                        value = if (summary.manualCherryGames > 0) {
+                            "総${summary.sumCherryTotal}回  (${summary.cherryProbText})"
+                        } else {
+                            "1/-"
+                        },
+                        accent = colors.accent,
+                    )
+                    SimpleStatRow(
+                        label = stringResource(R.string.metric_cherry_overlap),
+                        value = if (summary.sumCherryTotal > 0) {
+                            "${summary.sumCherryOverlap}/${summary.sumCherryTotal}  (${summary.cherryCoincideText})"
+                        } else {
+                            "-.-%"
+                        },
+                        accent = colors.bb,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = JuggrecColors.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) colors.accent else colors.surfaceElevated,
+        border = BorderStroke(1.dp, if (selected) colors.accent else colors.outlineSubtle),
+        modifier = modifier.height(32.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) colors.onAccent else colors.textSecondary,
+                ),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -406,23 +518,26 @@ private fun MetricTile(
     Surface(
         modifier = modifier,
         color = colors.surfaceElevated,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.5.sp,
+                    color = colors.textSecondary,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = value,
                 style = TabularNumStyle.copy(
-                    fontSize = 17.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = valueColor,
                 ),
@@ -445,23 +560,23 @@ private fun BonusPill(
     Surface(
         modifier = modifier,
         color = colors.surfaceElevated,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(9.dp),
         border = BorderStroke(1.dp, color.copy(alpha = 0.4f)),
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(color = color),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, color = color),
                 maxLines = 1,
             )
             Text(
                 text = prob,
                 style = TabularNumStyle.copy(
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
                 ),
@@ -469,7 +584,7 @@ private fun BonusPill(
             )
             Text(
                 text = "${count}回",
-                style = TabularNumStyle.copy(fontSize = 11.sp, color = colors.textSecondary),
+                style = TabularNumStyle.copy(fontSize = 10.5.sp, color = colors.textSecondary),
             )
         }
     }
@@ -478,7 +593,7 @@ private fun BonusPill(
 @Composable
 private fun FlagRow(
     label: String,
-    count: Int?,
+    count: Int,
     prob: String,
     accent: Color,
 ) {
@@ -486,17 +601,42 @@ private fun FlagRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(color = accent, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodySmall.copy(color = accent, fontWeight = FontWeight.Medium),
         )
         Text(
-            text = if (count != null) "${count}回  ($prob)" else prob,
-            style = TabularNumStyle.copy(fontSize = 13.sp, color = colors.textPrimary),
+            text = "${count}回  ($prob)",
+            style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textPrimary),
+        )
+    }
+}
+
+@Composable
+private fun SimpleStatRow(
+    label: String,
+    value: String,
+    accent: Color,
+) {
+    val colors = JuggrecColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(color = accent, fontWeight = FontWeight.Medium),
+        )
+        Text(
+            text = value,
+            style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textPrimary),
         )
     }
 }
@@ -512,60 +652,64 @@ private fun HistoryRecordCard(
     val diffColor = if (record.diff > 0) colors.win else if (record.diff < 0) colors.loss else colors.textPrimary
     val diffBg = if (record.diff > 0) colors.winContainer else if (record.diff < 0) colors.lossContainer else colors.surfaceElevated
     val grapeText = remember(record) {
-        DomainCalculator.formatGrapeDenom(DomainCalculator.calculateRecordGrapeDenom(record))
+        if (record.grape > 0 && record.myG > 0) {
+            DomainCalculator.formatGrapeDenom(record.myG.toDouble() / record.grape.toDouble())
+        } else {
+            DomainCalculator.formatGrapeDenom(DomainCalculator.calculateRecordGrapeDenom(record))
+        }
     }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = colors.surface),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(11.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
         modifier = Modifier.testTag("history_card_${record.ts}"),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = record.date,
-                            style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textSecondary),
-                        )
-                        Text(
-                            text = JugglerModel.displayNameForKey(record.model),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                color = colors.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = record.date,
+                        style = TabularNumStyle.copy(fontSize = 11.sp, color = colors.textSecondary),
+                    )
+                    Text(
+                        text = JugglerModel.displayNameForKey(record.model),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 13.sp,
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Surface(
                     color = diffBg,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(7.dp),
                     border = BorderStroke(1.dp, diffColor.copy(alpha = 0.5f)),
-                    modifier = Modifier.padding(end = 8.dp),
+                    modifier = Modifier.padding(end = 4.dp),
                 ) {
                     Text(
                         text = DomainCalculator.formatSignedDiff(record.diff),
                         style = TabularNumStyle.copy(
-                            fontSize = 14.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = diffColor,
                         ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -577,65 +721,87 @@ private fun HistoryRecordCard(
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "%,dG".format(record.myG),
-                        style = TabularNumStyle.copy(fontSize = 13.sp, color = colors.textPrimary, fontWeight = FontWeight.Bold),
+                        style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textPrimary, fontWeight = FontWeight.Bold),
                     )
                     Text(
                         text = "B${record.myBB} R${record.myRB}",
-                        style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.textSecondary),
+                        style = TabularNumStyle.copy(fontSize = 11.5.sp, color = colors.textSecondary),
                     )
                     Text(
-                        text = "🍇 $grapeText",
-                        style = TabularNumStyle.copy(fontSize = 12.sp, color = colors.accent),
+                        text = if (record.grape > 0) "🍇 $grapeText(手)" else "🍇 $grapeText",
+                        style = TabularNumStyle.copy(
+                            fontSize = 11.5.sp,
+                            color = if (record.grape > 0) colors.win else colors.accent,
+                        ),
+                        maxLines = 1,
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Surface(
                         onClick = onEdit,
-                        modifier = Modifier.testTag("history_edit_${record.ts}"),
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("history_edit_${record.ts}"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = stringResource(R.string.cd_edit_record),
-                            tint = colors.accent,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.cd_edit_record),
+                                tint = colors.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
-                    IconButton(
+                    Surface(
                         onClick = onDelete,
-                        modifier = Modifier.testTag("history_delete_${record.ts}"),
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("history_delete_${record.ts}"),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(R.string.cd_delete_record),
-                            tint = colors.loss,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = stringResource(R.string.cd_delete_record),
+                                tint = colors.loss,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }
 
             if (record.selTags.isNotEmpty()) {
                 FlowRow(
-                    modifier = Modifier.padding(end = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(end = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     record.selTags.forEach { tag ->
                         Surface(
                             color = colors.surfaceElevated,
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(5.dp),
                             border = BorderStroke(1.dp, colors.outlineSubtle),
                         ) {
                             Text(
                                 text = tag,
-                                style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    color = colors.textSecondary,
+                                ),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
                     }

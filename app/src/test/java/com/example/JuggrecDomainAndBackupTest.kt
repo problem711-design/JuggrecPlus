@@ -325,4 +325,143 @@ class JuggrecDomainAndBackupTest {
             com.example.data.local.AppThemeMode.fromPref("light"),
         )
     }
+
+    @Test
+    fun detailModeCalculatesManualGrapeCherryProbAndOverlapRate() {
+        val calc = DomainCalculator.calculateForInput(
+            model = JugglerModel.MY5,
+            prevG = 1000,
+            totalG = 4000, // myG = 3000
+            prevBB = 0,
+            prevRB = 0,
+            diff = 500,
+            bbS = 8,
+            bbC = 4, // overlap BB = 4
+            bbR = 0,
+            rbS = 6,
+            rbC = 6, // overlap RB = 6 -> total overlap = 10
+            grape = 500, // 3000 / 500 = 6.00
+            cherry = 90, // total cherry = 90 + 10 = 100 -> 1/30.0, overlap = 10.0%
+        )
+        assertEquals(3000, calc.myG)
+        assertEquals(6.0, calc.manualGrapeDenom!!, 1e-6)
+        assertEquals("1/6.00", calc.manualGrapeText)
+        assertEquals(100, calc.totalCherryCount)
+        assertEquals("1/30.0", calc.cherryProbText)
+        assertEquals("10.0%", calc.cherryCoincideText)
+    }
+
+    @Test
+    fun mixedManualAndLegacySummaryUsesSeparateDenominators() {
+        // Legacy session without manual counts (3000G)
+        val legacy = PlayRecord(
+            ts = 1000L,
+            model = "my5",
+            date = "2026-12-01",
+            prevG = 0,
+            totalG = 3000,
+            diff = 0,
+            bbS = 10,
+            bbC = 2,
+            rbS = 8,
+            rbC = 2,
+            grape = 0,
+            cherry = 0,
+        )
+        // Manual counted session (3000G, grape=500 -> 1/6.00, cherry=90 + overlap 10 = 100 -> 1/30.0, overlap 10.0%)
+        val manual = PlayRecord(
+            ts = 2000L,
+            model = "my5",
+            date = "2026-12-02",
+            prevG = 0,
+            totalG = 3000,
+            diff = 600,
+            bbS = 8,
+            bbC = 4,
+            rbS = 6,
+            rbC = 6,
+            grape = 500,
+            cherry = 90,
+        )
+
+        val summary = DomainCalculator.summarize(listOf(legacy, manual))
+        assertEquals(6000, summary.sumG)
+        assertEquals(3000, summary.manualGrapeGames)
+        assertEquals(3000, summary.manualCherryGames)
+        // Manual grape must NOT be diluted by legacy 3000G (6000/500 = 12 would be wrong!)
+        assertEquals(6.0, summary.manualGrapeDenom!!, 1e-6)
+        assertEquals("1/6.00", summary.manualGrapeText)
+        // Cherry must NOT include legacy overlap (4) or legacy games (3000G)
+        assertEquals(10, summary.sumCherryOverlap)
+        assertEquals(100, summary.sumCherryTotal)
+        assertEquals("1/30.0", summary.cherryProbText)
+        assertEquals("10.0%", summary.cherryCoincideText)
+        // Combined grape mixes manual count (500) + legacy reverse-calculated grape count
+        val legacyGrapeCount = DomainCalculator.calculateGrapeOut(
+            model = JugglerModel.MY5,
+            myG = 3000,
+            diff = 0,
+            myBB = 12,
+            myRB = 10,
+            bbC = 2,
+            rbC = 2,
+        )!! / 8.0
+        val expectedCombined = 6000.0 / (500.0 + legacyGrapeCount)
+        assertEquals(expectedCombined, summary.combinedGrapeDenom!!, 1e-6)
+
+        // Manual-only filtered summary has only the manual session
+        val manualOnly = DomainCalculator.summarize(listOf(legacy, manual).filter { it.hasManualCount })
+        assertEquals(1, manualOnly.count)
+        assertEquals(3000, manualOnly.sumG)
+        assertEquals(600, manualOnly.sumDiff)
+    }
+
+    @Test
+    fun backupRoundTripPreservesGrapeAndCherryCounts() {
+        val original = listOf(
+            PlayRecord(
+                ts = 1700001000001L,
+                model = "my5",
+                date = "2026-12-10",
+                totalG = 3000,
+                diff = 700,
+                bbS = 10,
+                bbC = 3,
+                rbS = 7,
+                rbC = 2,
+                grape = 512,
+                cherry = 84,
+                selTags = listOf("設定狙い"),
+            ),
+            PlayRecord(
+                ts = 1700001000002L,
+                model = "imEX",
+                date = "2026-12-11",
+                totalG = 2000,
+                diff = -200,
+                bbS = 5,
+                rbS = 4,
+                grape = 0,
+                cherry = 0,
+            ),
+        )
+
+        val legacyJson = BackupCodec.exportLegacyJson(original)
+        val parsedLegacy = BackupCodec.parsePreview(legacyJson, emptySet(), emptySet())
+        assertTrue(parsedLegacy is BackupParseResult.Success)
+        assertEquals(original, (parsedLegacy as BackupParseResult.Success).preview.records)
+
+        val fullJson = BackupCodec.exportFullJson(original, listOf("設定狙い"))
+        val parsedFull = BackupCodec.parsePreview(fullJson, emptySet(), emptySet())
+        assertTrue(parsedFull is BackupParseResult.Success)
+        assertEquals(original, (parsedFull as BackupParseResult.Success).preview.records)
+
+        // Legacy JSON missing grape/cherry keys must default cleanly to 0
+        val oldJson = """[{"ts":1700002000000,"model":"my5","date":"2026-11-01","totalG":1000,"diff":100,"bbS":3}]"""
+        val parsedOld = BackupCodec.parsePreview(oldJson, emptySet(), emptySet())
+        assertTrue(parsedOld is BackupParseResult.Success)
+        val rec = (parsedOld as BackupParseResult.Success).preview.records.first()
+        assertEquals(0, rec.grape)
+        assertEquals(0, rec.cherry)
+    }
 }

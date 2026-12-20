@@ -1,7 +1,7 @@
 package com.example.domain
 
 /**
- * Domain model mirroring the exact 14 fields of legacy `jug_v170_db`.
+ * Domain model mirroring the 14 fields of legacy `jug_v170_db` plus optional manual counts.
  */
 data class PlayRecord(
     val ts: Long,
@@ -41,6 +41,9 @@ data class PlayRecord(
 
     val allTotalBonus: Int
         get() = allBB + allRB
+
+    val hasManualCount: Boolean
+        get() = grape > 0 || cherry > 0
 
     val modelEnum: JugglerModel?
         get() = JugglerModel.fromKey(model)?.takeIf { it.isSelectableForPlay }

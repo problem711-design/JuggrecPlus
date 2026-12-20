@@ -5,13 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.domain.DEFAULT_MASTER_TAGS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-import androidx.room.migration.Migration
 
 @Database(
     entities = [
@@ -54,7 +53,6 @@ abstract class AppDatabase : RoomDatabase() {
             lateinit var db: AppDatabase
             db = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
                 .addMigrations(MIGRATION_1_2)
-                .fallbackToDestructiveMigration()
                 .addCallback(object : Callback() {
                     override fun onCreate(sqliteDb: SupportSQLiteDatabase) {
                         super.onCreate(sqliteDb)

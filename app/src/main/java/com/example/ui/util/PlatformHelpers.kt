@@ -45,10 +45,6 @@ object DateUtils {
 }
 
 object HapticsHelper {
-    fun vibrateOnClick(context: Context) {
-        vibrateTick(context, 15L)
-    }
-
     @Suppress("DEPRECATION")
     fun vibrateTick(context: Context, durationMs: Long = 22L) {
         runCatching {
@@ -68,5 +64,9 @@ object HapticsHelper {
                 vibrator.vibrate(durationMs)
             }
         }
+    }
+
+    fun vibrateOnClick(context: Context) {
+        vibrateTick(context, durationMs = 15L)
     }
 }

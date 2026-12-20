@@ -103,6 +103,7 @@ data class JuggrecUiState(
     val filteredRecords: List<PlayRecord> = emptyList(),
     val displayLimit: Int = 20,
     val periodSummary: PeriodSummary = DomainCalculator.summarize(emptyList()),
+    val manualOnlySummary: PeriodSummary = DomainCalculator.summarize(emptyList()),
     val chartPoints: List<ChartPoint> = emptyList(),
     val isTagDialogOpen: Boolean = false,
     val backupModal: BackupModalState = BackupModalState(),
@@ -155,7 +156,6 @@ class JuggrecViewModel(
             rbC = core.form.rbC,
             grape = core.form.grape,
             cherry = core.form.cherry,
-            isDetailMode = core.form.isDetailMode,
         )
         val filtered = DomainCalculator.filterRecords(
             records = data.records,
@@ -164,6 +164,7 @@ class JuggrecViewModel(
             endDate = core.filter.endDate,
             requiredTags = core.filter.requiredTags,
         )
+        val manualOnlyFiltered = filtered.filter { it.hasManualCount }
         JuggrecUiState(
             currentTab = core.tab,
             selectedModel = core.model,
@@ -174,6 +175,7 @@ class JuggrecViewModel(
             filteredRecords = filtered,
             displayLimit = core.limit,
             periodSummary = DomainCalculator.summarize(filtered),
+            manualOnlySummary = DomainCalculator.summarize(manualOnlyFiltered),
             chartPoints = DomainCalculator.buildChartPoints(filtered),
             isTagDialogOpen = data.tagOpen,
             backupModal = data.backup,
@@ -305,16 +307,16 @@ class JuggrecViewModel(
     }
 
     fun setFlagCount(flag: FlagType, count: Int) {
-        val sanitized = count.coerceAtLeast(0)
+        val safe = count.coerceAtLeast(0)
         formState.update { state ->
             when (flag) {
-                FlagType.BB_SOLO -> state.copy(bbS = sanitized)
-                FlagType.BB_CHERRY -> state.copy(bbC = sanitized)
-                FlagType.BB_RARE -> state.copy(bbR = sanitized)
-                FlagType.RB_SOLO -> state.copy(rbS = sanitized)
-                FlagType.RB_CHERRY -> state.copy(rbC = sanitized)
-                FlagType.GRAPE -> state.copy(grape = sanitized)
-                FlagType.CHERRY_SOLO -> state.copy(cherry = sanitized)
+                FlagType.BB_SOLO -> state.copy(bbS = safe)
+                FlagType.BB_CHERRY -> state.copy(bbC = safe)
+                FlagType.BB_RARE -> state.copy(bbR = safe)
+                FlagType.RB_SOLO -> state.copy(rbS = safe)
+                FlagType.RB_CHERRY -> state.copy(rbC = safe)
+                FlagType.GRAPE -> state.copy(grape = safe)
+                FlagType.CHERRY_SOLO -> state.copy(cherry = safe)
             }
         }
         persistDraft()
@@ -367,6 +369,7 @@ class JuggrecViewModel(
             rbC = record.rbC,
             grape = record.grape,
             cherry = record.cherry,
+            isDetailMode = record.hasManualCount,
             selectedTags = record.selTags,
         )
         currentTab.value = MainTab.COUNTER

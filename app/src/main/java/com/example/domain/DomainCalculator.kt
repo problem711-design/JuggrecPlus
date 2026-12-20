@@ -50,6 +50,10 @@ data class PeriodSummary(
     val payoutPercent: Double?,
     val virtualGrapeDenom: Double?,
     val manualGrapeDenom: Double?,
+    val combinedGrapeDenom: Double?,
+    val manualGrapeGames: Int,
+    val manualCherryGames: Int,
+    val sumCherryOverlap: Int,
     val sumCherryTotal: Int,
     val cherryProbText: String,
     val cherryCoincideText: String,
@@ -57,6 +61,7 @@ data class PeriodSummary(
     val payoutText: String,
     val virtualGrapeText: String,
     val manualGrapeText: String,
+    val combinedGrapeText: String,
     val combinedProbText: String,
     val bbProbText: String,
     val rbProbText: String,
@@ -85,10 +90,6 @@ object DomainCalculator {
     private const val GRAPE_PAYOUT = 8.0
     private const val IN_PER_GAME = 3.0
 
-    /**
-     * Port of original formula:
-     * grapeOut = (3 * myG + diff) - (myBB * m.bb + myRB * 96 + (myG / 7.3) * 3 + ((myG / m.cherryP) + bbC + rbC) * m.cherryOut)
-     */
     fun calculateGrapeOut(
         model: JugglerModel,
         myG: Int,
@@ -118,15 +119,24 @@ object DomainCalculator {
         return if (denom <= 0L) "1/-" else "1/$denom"
     }
 
+    fun formatDecimalProb(games: Int, count: Int): String {
+        if (games <= 0 || count <= 0) return "1/-"
+        val denom = games.toDouble() / count.toDouble()
+        if (!denom.isFinite() || denom <= 0.0) return "1/-"
+        return String.format(Locale.US, "1/%.1f", denom)
+    }
+
     fun formatGrapeDenom(denom: Double?): String {
         if (denom == null || !denom.isFinite() || denom <= 0.0) return "1/-"
         return String.format(Locale.US, "1/%.2f", denom)
     }
 
-    fun formatPayout(percent: Double?): String {
+    fun formatPercent(percent: Double?): String {
         if (percent == null || !percent.isFinite()) return "-.-%"
         return String.format(Locale.US, "%.1f%%", percent)
     }
+
+    fun formatPayout(percent: Double?): String = formatPercent(percent)
 
     fun formatSignedDiff(diff: Int): String = when {
         diff > 0 -> "+%,d".format(Locale.US, diff)
@@ -147,7 +157,6 @@ object DomainCalculator {
         rbC: Int,
         grape: Int = 0,
         cherry: Int = 0,
-        isDetailMode: Boolean = false,
     ): InputCalculation {
         val myG = (totalG - prevG).coerceAtLeast(0)
         val myBB = bbS + bbC + bbR
@@ -170,16 +179,15 @@ object DomainCalculator {
             null
         }
 
-        val totalCherryCount = bbC + rbC + cherry
-        val cherryProbText = formatProb(myG, totalCherryCount)
+        val overlapCherry = bbC + rbC
+        val totalCherryCount = overlapCherry + cherry
+        val cherryProbText = formatDecimalProb(myG, totalCherryCount)
         val cherryCoincidePercent = if (totalCherryCount > 0) {
-            ((bbC + rbC).toDouble() / totalCherryCount.toDouble()) * 100.0
-        } else null
-        val cherryCoincideText = if (cherryCoincidePercent != null && cherryCoincidePercent.isFinite()) {
-            String.format(Locale.US, "%.1f%%", cherryCoincidePercent)
+            (overlapCherry.toDouble() / totalCherryCount.toDouble()) * 100.0
         } else {
-            "-.-%"
+            null
         }
+        val cherryCoincideText = formatPercent(cherryCoincidePercent)
 
         val payout = calculatePayoutPercent(myG, diff)
 
@@ -189,8 +197,8 @@ object DomainCalculator {
             FlagType.BB_RARE to formatProb(myG, bbR),
             FlagType.RB_SOLO to formatProb(myG, rbS),
             FlagType.RB_CHERRY to formatProb(myG, rbC),
-            FlagType.GRAPE to formatProb(myG, grape),
-            FlagType.CHERRY_SOLO to formatProb(myG, cherry),
+            FlagType.GRAPE to formatGrapeDenom(manualGrapeDenom),
+            FlagType.CHERRY_SOLO to formatDecimalProb(myG, cherry),
         )
 
         return InputCalculation(
@@ -259,6 +267,10 @@ object DomainCalculator {
                 payoutPercent = null,
                 virtualGrapeDenom = null,
                 manualGrapeDenom = null,
+                combinedGrapeDenom = null,
+                manualGrapeGames = 0,
+                manualCherryGames = 0,
+                sumCherryOverlap = 0,
                 sumCherryTotal = 0,
                 cherryProbText = "1/-",
                 cherryCoincideText = "-.-%",
@@ -266,6 +278,7 @@ object DomainCalculator {
                 payoutText = "-.-%",
                 virtualGrapeText = "1/-",
                 manualGrapeText = "1/-",
+                combinedGrapeText = "1/-",
                 combinedProbText = "1/-",
                 bbProbText = "1/-",
                 rbProbText = "1/-",
@@ -289,8 +302,15 @@ object DomainCalculator {
         var sumRbC = 0
         var sumGrape = 0
         var sumCherrySolo = 0
-        var totalGrapeVal = 0.0
-        var grapeGames = 0
+
+        // Separate denominators so uncounted legacy sessions never dilute manual probabilities.
+        var totalVirtualGrapeVal = 0.0
+        var virtualGrapeGames = 0
+        var manualGrapeGames = 0
+        var combinedGrapeVal = 0.0
+        var combinedGrapeGames = 0
+        var manualCherryGames = 0
+        var manualCherryOverlap = 0
 
         for (r in records) {
             val myG = r.myG
@@ -306,8 +326,8 @@ object DomainCalculator {
             sumCherrySolo += r.cherry
 
             val model = r.modelEnum
-            if (model != null && myG > 0) {
-                val grapeOut = calculateGrapeOut(
+            val grapeOut = if (model != null && myG > 0) {
+                calculateGrapeOut(
                     model = model,
                     myG = myG,
                     diff = r.diff,
@@ -316,10 +336,25 @@ object DomainCalculator {
                     bbC = r.bbC,
                     rbC = r.rbC,
                 )
-                if (grapeOut != null) {
-                    totalGrapeVal += grapeOut / GRAPE_PAYOUT
-                    grapeGames += myG
-                }
+            } else null
+
+            if (grapeOut != null) {
+                totalVirtualGrapeVal += grapeOut / GRAPE_PAYOUT
+                virtualGrapeGames += myG
+            }
+
+            if (r.grape > 0 && myG > 0) {
+                manualGrapeGames += myG
+                combinedGrapeVal += r.grape.toDouble()
+                combinedGrapeGames += myG
+            } else if (grapeOut != null && myG > 0) {
+                combinedGrapeVal += grapeOut / GRAPE_PAYOUT
+                combinedGrapeGames += myG
+            }
+
+            if (r.cherry > 0 && myG > 0) {
+                manualCherryGames += myG
+                manualCherryOverlap += (r.bbC + r.rbC)
             }
         }
 
@@ -328,26 +363,28 @@ object DomainCalculator {
         val sumTotal = sumBb + sumRb
         val winRate = (winCount.toDouble() / records.size.toDouble()) * 100.0
         val payout = calculatePayoutPercent(sumG, sumDiff)
-        val virtualGrapeDenom = if (grapeGames > 0 && totalGrapeVal > 0.0) {
-            grapeGames.toDouble() / totalGrapeVal
+        val virtualGrapeDenom = if (virtualGrapeGames > 0 && totalVirtualGrapeVal > 0.0) {
+            virtualGrapeGames.toDouble() / totalVirtualGrapeVal
         } else {
             null
         }
-        val manualGrapeDenom = if (sumG > 0 && sumGrape > 0) {
-            sumG.toDouble() / sumGrape.toDouble()
+        val manualGrapeDenom = if (manualGrapeGames > 0 && sumGrape > 0) {
+            manualGrapeGames.toDouble() / sumGrape.toDouble()
+        } else {
+            null
+        }
+        val combinedGrapeDenom = if (combinedGrapeGames > 0 && combinedGrapeVal > 0.0) {
+            combinedGrapeGames.toDouble() / combinedGrapeVal
         } else {
             null
         }
 
-        val sumCherryTotal = sumBbC + sumRbC + sumCherrySolo
-        val cherryProbText = formatProb(sumG, sumCherryTotal)
+        val sumCherryTotal = if (manualCherryGames > 0) manualCherryOverlap + sumCherrySolo else 0
+        val cherryProbText = formatDecimalProb(manualCherryGames, sumCherryTotal)
         val cherryCoincidePercent = if (sumCherryTotal > 0) {
-            ((sumBbC + sumRbC).toDouble() / sumCherryTotal.toDouble()) * 100.0
-        } else null
-        val cherryCoincideText = if (cherryCoincidePercent != null && cherryCoincidePercent.isFinite()) {
-            String.format(Locale.US, "%.1f%%", cherryCoincidePercent)
+            (manualCherryOverlap.toDouble() / sumCherryTotal.toDouble()) * 100.0
         } else {
-            "-.-%"
+            null
         }
 
         return PeriodSummary(
@@ -369,13 +406,18 @@ object DomainCalculator {
             payoutPercent = payout,
             virtualGrapeDenom = virtualGrapeDenom,
             manualGrapeDenom = manualGrapeDenom,
+            combinedGrapeDenom = combinedGrapeDenom,
+            manualGrapeGames = manualGrapeGames,
+            manualCherryGames = manualCherryGames,
+            sumCherryOverlap = manualCherryOverlap,
             sumCherryTotal = sumCherryTotal,
             cherryProbText = cherryProbText,
-            cherryCoincideText = cherryCoincideText,
+            cherryCoincideText = formatPercent(cherryCoincidePercent),
             winRateText = String.format(Locale.US, "%.1f%%", winRate),
             payoutText = formatPayout(payout),
             virtualGrapeText = formatGrapeDenom(virtualGrapeDenom),
             manualGrapeText = formatGrapeDenom(manualGrapeDenom),
+            combinedGrapeText = formatGrapeDenom(combinedGrapeDenom),
             combinedProbText = formatProb(sumG, sumTotal),
             bbProbText = formatProb(sumG, sumBb),
             rbProbText = formatProb(sumG, sumRb),
@@ -384,8 +426,8 @@ object DomainCalculator {
             bbRareProbText = formatProb(sumG, sumBbR),
             rbSoloProbText = formatProb(sumG, sumRbS),
             rbCherryProbText = formatProb(sumG, sumRbC),
-            grapeProbText = formatProb(sumG, sumGrape),
-            cherrySoloProbText = formatProb(sumG, sumCherrySolo),
+            grapeProbText = formatGrapeDenom(manualGrapeDenom),
+            cherrySoloProbText = formatDecimalProb(manualCherryGames, sumCherrySolo),
         )
     }
 

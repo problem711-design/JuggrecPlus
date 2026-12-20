@@ -157,12 +157,22 @@
     <string name="msg_backup_imported_overwrite">%1$d件を上書き復元しました（タグ追加：%2$d件）</string>
 
     <!-- Direct Input & Detail Mode -->
-    <string name="direct_input_title">%1$s 直接入力</string>
-    <string name="direct_input_desc">カウント数を直接入力して修正します。</string>
-    <string name="toggle_detail_mode">詳細モード（小役手動カウント）</string>
+    <string name="cd_direct_input">%1$s のカウントを直接入力する</string>
+    <string name="dialog_direct_input_title">%1$s のカウント直接入力</string>
+    <string name="dialog_direct_input_hint">カウント数を入力</string>
+    <string name="switch_detail_mode">詳細モード</string>
     <string name="flag_grape">ブドウ</string>
     <string name="flag_cherry_solo">非重複チェリー</string>
-    <string name="label_grape_prob">ブドウ確率</string>
-    <string name="label_cherry_prob">チェリー確率</string>
-    <string name="label_cherry_coincide">チェリー重複率</string>
+    <string name="summary_manual_grape">ブドウ確率</string>
+    <string name="summary_cherry_prob">チェリー確率</string>
+    <string name="summary_cherry_overlap">チェリー重複率</string>
+
+    <!-- Analysis Combined / Manual Toggle -->
+    <string name="analysis_mode_combined">総合算</string>
+    <string name="analysis_mode_manual_only">手動のみ</string>
+    <string name="metric_combined_grape">総合ブドウ</string>
+    <string name="metric_manual_grape">手動ブドウ</string>
+    <string name="metric_cherry_prob">チェリー確率</string>
+    <string name="metric_cherry_overlap">チェリー重複率</string>
+    <string name="section_manual_breakdown">小役カウント集計</string>
 </resources>

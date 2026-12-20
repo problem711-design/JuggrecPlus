@@ -57,6 +57,7 @@ import com.example.ui.screens.CounterScreen
 import com.example.ui.state.JuggrecViewModel
 import com.example.ui.state.MainTab
 import com.example.ui.theme.JuggrecColors
+import com.example.ui.util.HapticsHelper
 
 private data class NavDestination(
     val tab: MainTab,
@@ -136,7 +137,10 @@ fun JuggrecApp(
                             val selected = state.currentTab == dest.tab
                             NavigationBarItem(
                                 selected = selected,
-                                onClick = { viewModel.selectTab(dest.tab) },
+                                onClick = {
+                                    HapticsHelper.vibrateOnClick(context)
+                                    viewModel.selectTab(dest.tab)
+                                },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
@@ -172,7 +176,10 @@ fun JuggrecApp(
                             val selected = state.currentTab == dest.tab
                             NavigationRailItem(
                                 selected = selected,
-                                onClick = { viewModel.selectTab(dest.tab) },
+                                onClick = {
+                                    HapticsHelper.vibrateOnClick(context)
+                                    viewModel.selectTab(dest.tab)
+                                },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
@@ -222,6 +229,8 @@ fun JuggrecApp(
                                 onPrevRbChange = viewModel::updatePrevRb,
                                 onDiffChange = viewModel::updateDiff,
                                 onAdjustFlag = viewModel::adjustFlag,
+                                onSetFlagCount = viewModel::setFlagCount,
+                                onToggleDetailMode = viewModel::toggleDetailMode,
                                 onToggleTag = viewModel::toggleFormTag,
                                 onOpenTagManager = viewModel::openTagDialog,
                                 onSave = viewModel::saveRecord,
@@ -230,9 +239,11 @@ fun JuggrecApp(
                             )
 
                             MainTab.ANALYSIS -> AnalysisScreen(
+                                selectedModel = state.selectedModel,
                                 filter = state.filter,
                                 masterTags = state.masterTags,
                                 summary = state.periodSummary,
+                                manualOnlySummary = state.manualOnlySummary,
                                 filteredRecords = state.filteredRecords,
                                 displayLimit = state.displayLimit,
                                 onPeriodSelected = viewModel::setPeriodFilter,
@@ -248,6 +259,7 @@ fun JuggrecApp(
                             MainTab.CHART -> ChartScreen(
                                 filter = state.filter,
                                 masterTags = state.masterTags,
+                                summary = state.periodSummary,
                                 chartPoints = state.chartPoints,
                                 themeMode = state.themeMode,
                                 onThemeModeChange = viewModel::setThemeMode,

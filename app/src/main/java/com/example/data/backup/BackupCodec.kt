@@ -252,6 +252,8 @@ object BackupCodec {
             bbR = parseInt(map["bbR"]).coerceAtLeast(0),
             rbS = parseInt(map["rbS"]).coerceAtLeast(0),
             rbC = parseInt(map["rbC"]).coerceAtLeast(0),
+            grape = parseInt(map["grape"]).coerceAtLeast(0),
+            cherry = parseInt(map["cherry"]).coerceAtLeast(0),
             selTags = selTags.toList(),
         )
     }
