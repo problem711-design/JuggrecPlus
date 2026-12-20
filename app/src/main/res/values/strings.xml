@@ -1,0 +1,158 @@
+<resources>
+    <string name="app_name">juggrec++++</string>
+
+    <!-- Navigation -->
+    <string name="nav_counter">メイン操作</string>
+    <string name="nav_analysis">分析・履歴</string>
+    <string name="nav_chart">設定・グラフ</string>
+
+    <!-- Common -->
+    <string name="label_model_select">機種選択</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_confirm">OK</string>
+    <string name="action_delete">削除</string>
+    <string name="action_edit">編集</string>
+    <string name="action_save">保存</string>
+    <string name="action_add">追加</string>
+    <string name="action_reset">クリア</string>
+    <string name="action_exit">終了</string>
+    <string name="cd_model_dropdown">機種を切り替える</string>
+    <string name="cd_increment">%1$s を増やす</string>
+    <string name="cd_decrement">%1$s を減らす</string>
+    <string name="cd_date_picker">日付を選択する</string>
+    <string name="cd_manage_tags">タグを編集する</string>
+    <string name="cd_delete_record">この履歴を削除する</string>
+    <string name="cd_edit_record">この履歴を編集する</string>
+    <string name="cd_clear_date">日付指定をクリア</string>
+    <string name="cd_backup_open">バックアップ出力・読込を開く</string>
+
+    <!-- Exit confirmation -->
+    <string name="exit_dialog_title">終了確認</string>
+    <string name="exit_dialog_message">アプリを終了しますか？</string>
+
+    <!-- Counter / Main Screen -->
+    <string name="edit_banner_title">履歴を編集中 (%1$s)</string>
+    <string name="edit_banner_cancel">編集をキャンセル</string>
+    <string name="section_basic_input">基本情報</string>
+    <string name="field_date">実戦日</string>
+    <string name="field_prev_g">前任G</string>
+    <string name="field_total_g">総G数</string>
+    <string name="field_prev_bb">前任BB</string>
+    <string name="field_prev_rb">前任RB</string>
+    <string name="field_diff">差枚数</string>
+    <string name="button_clear_input">入力クリア</string>
+    <string name="clear_dialog_title">入力内容のクリア</string>
+    <string name="clear_dialog_message">現在の入力値とカウンターをすべて0にリセットしますか？</string>
+    <string name="summary_reverse_grape">逆算ブドウ</string>
+    <string name="summary_payout">機械割</string>
+    <string name="summary_my_stats">自戦データ</string>
+    <string name="summary_all_stats">台総合</string>
+    <string name="summary_games_unit">%1$sG</string>
+    <string name="section_counters">ボーナスカウンター</string>
+    <string name="flag_bb_solo">単独BB</string>
+    <string name="flag_bb_cherry">チェBB</string>
+    <string name="flag_bb_rare">レアBB</string>
+    <string name="flag_rb_solo">単独RB</string>
+    <string name="flag_rb_cherry">チェRB</string>
+    <string name="section_tags">実戦タグ</string>
+    <string name="button_manage_tags">タグ編集</string>
+    <string name="button_save_record">実戦データを保存</string>
+    <string name="button_update_record">変更を上書き保存</string>
+    <string name="msg_select_specific_model">保存するには【全機種合計】以外の機種を選択してください</string>
+    <string name="msg_enter_total_g">総G数を入力してください</string>
+    <string name="msg_saved_record">実戦データを保存しました</string>
+    <string name="msg_updated_record">実戦データを更新しました</string>
+    <string name="msg_cleared_input">入力内容をクリアしました</string>
+    <string name="msg_edit_cancelled">編集をキャンセルしました</string>
+    <string name="msg_no_model_calc_hint">機種を選択すると逆算ブドウと機械割を計算します</string>
+
+    <!-- Tag Manager Dialog -->
+    <string name="tag_dialog_title">タグマスタ編集</string>
+    <string name="tag_dialog_hint">新しいタグ名を入力</string>
+    <string name="tag_dialog_empty">登録されているタグがありません</string>
+    <string name="tag_dialog_duplicate">同じ名前のタグが既に存在します</string>
+
+    <!-- Filter Bar -->
+    <string name="filter_month">今月</string>
+    <string name="filter_week">今週</string>
+    <string name="filter_today">今日</string>
+    <string name="filter_all">全期間</string>
+    <string name="filter_start_date">開始日</string>
+    <string name="filter_end_date">終了日</string>
+    <string name="filter_tags_label">タグ絞り込み（AND）</string>
+    <string name="filter_reset">解除</string>
+
+    <!-- Analysis Screen -->
+    <string name="section_period_summary">期間集計サマリー</string>
+    <string name="metric_sessions">実戦回数</string>
+    <string name="metric_win_rate">勝率</string>
+    <string name="metric_total_g">累計自戦G</string>
+    <string name="metric_total_diff">累計差枚</string>
+    <string name="metric_total_payout">総合機械割</string>
+    <string name="metric_virtual_grape">仮想ブドウ</string>
+    <string name="metric_combined">合算確率</string>
+    <string name="metric_bb_total">BB合計</string>
+    <string name="metric_rb_total">RB合計</string>
+    <string name="section_flag_breakdown">フラグ別内訳</string>
+    <string name="button_backup">バックアップ（出力／読込）</string>
+    <string name="section_history">実戦履歴</string>
+    <string name="history_count">%1$d件中 %2$d件表示</string>
+    <string name="history_load_more">更に表示（+%1$d件）</string>
+    <string name="history_empty_title">該当する履歴がありません</string>
+    <string name="history_empty_body">メイン操作画面から実戦データを保存するか、バックアップから読み込んでください。</string>
+    <string name="delete_dialog_title">履歴の削除</string>
+    <string name="delete_dialog_message">%1$s（%2$s）の履歴を削除しますか？この操作は取り消せません。</string>
+    <string name="msg_deleted_record">履歴を削除しました</string>
+
+    <!-- Chart Screen -->
+    <string name="section_chart_title">累計差枚推移</string>
+    <string name="chart_empty_title">グラフ表示するデータがありません</string>
+    <string name="chart_empty_body">フィルタ条件を広げるか、実戦データを追加してください。</string>
+    <string name="chart_tooltip_start">開始点 (0枚)</string>
+    <string name="chart_summary_peak">最高到達点</string>
+    <string name="chart_summary_trough">最低到達点</string>
+    <string name="chart_summary_final">現在累計</string>
+    <string name="chart_hint_touch">グラフをタップ・なぞると各実戦の詳細を確認できます</string>
+
+    <!-- Settings -->
+    <string name="section_settings">設定</string>
+    <string name="setting_theme_title">テーマ設定</string>
+    <string name="setting_theme_dark">ダークテーマ</string>
+    <string name="setting_theme_light">ライトテーマ</string>
+    <string name="section_data_management">データ管理</string>
+
+    <!-- Backup Dialog -->
+    <string name="backup_dialog_title">バックアップ（出力／読込）</string>
+    <string name="backup_tab_export">出力</string>
+    <string name="backup_tab_import">読込</string>
+    <string name="backup_format_legacy">旧互換形式 (jug_v170_db)</string>
+    <string name="backup_format_full">完全形式 (履歴＋タグマスタ)</string>
+    <string name="backup_format_legacy_note">旧APKにもそのまま戻せるJSON配列形式です。</string>
+    <string name="backup_format_full_note">未使用タグや並び順も含めて丸ごと退避できます。</string>
+    <string name="backup_copy">クリップボードにコピー</string>
+    <string name="backup_save_file">ファイルに保存</string>
+    <string name="backup_load_file">ファイルを選択</string>
+    <string name="backup_paste">貼り付け</string>
+    <string name="backup_json_hint">ここにバックアップJSONを貼り付けてください</string>
+    <string name="backup_analyze">内容を解析</string>
+    <string name="backup_preview_title">取り込みプレビュー</string>
+    <string name="backup_preview_format">検出形式：%1$s</string>
+    <string name="backup_preview_records">有効レコード：%1$d件</string>
+    <string name="backup_preview_skipped">不正・スキップ：%1$d件</string>
+    <string name="backup_preview_dups">既存と重複 (ts一致)：%1$d件</string>
+    <string name="backup_preview_new_tags">自動復元される新規タグ：%1$d件</string>
+    <string name="backup_restore_tags_toggle">履歴内のタグをタグマスタへ自動復元</string>
+    <string name="backup_import_merge">統合インポート（重複スキップ）</string>
+    <string name="backup_import_overwrite">上書き復元（全置換）</string>
+    <string name="backup_overwrite_confirm_title">上書き復元の確認</string>
+    <string name="backup_overwrite_confirm_message">現在の実戦履歴をすべて削除し、読み込んだ %1$d件 で置き換えます。よろしいですか？</string>
+    <string name="msg_backup_copied">バックアップJSONをコピーしました</string>
+    <string name="msg_backup_saved">バックアップファイルを保存しました</string>
+    <string name="msg_backup_save_failed">ファイルの保存に失敗しました</string>
+    <string name="msg_backup_load_failed">ファイルの読み込みに失敗しました</string>
+    <string name="msg_backup_empty">JSONテキストを入力してください</string>
+    <string name="msg_backup_invalid">JSONの解析に失敗しました：%1$s</string>
+    <string name="msg_backup_imported_merge">%1$d件を統合インポートしました（重複スキップ：%2$d件 / タグ追加：%3$d件）</string>
+    <string name="msg_backup_imported_overwrite">%1$d件を上書き復元しました（タグ追加：%2$d件）</string>
+</resources>

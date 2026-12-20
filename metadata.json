@@ -1,0 +1,6 @@
+{
+  "name": "juggrec++++",
+  "description": "ジャグラー実戦データ・子役カウンター・逆算ブドウ・収支グラフ管理アプリ（旧バックアップJSON完全互換）",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
