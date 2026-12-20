@@ -1,7 +1,7 @@
 package com.example.domain
 
 /**
- * Exact machine constants extracted from the original juggrec++++ (Juggler Logic Pro v18.5) APK.
+ * Exact machine constants extracted from the original JuggrecPlus (Juggler Logic Pro v18.5) APK.
  */
 enum class JugglerModel(
     val key: String,
