@@ -9,7 +9,7 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.juggrec.k7m2qp"
+    applicationId = "com.problem711.juggrecplus"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
