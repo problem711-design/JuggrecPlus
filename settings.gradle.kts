@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "juggrec"
+rootProject.name = "JuggrecPlus"
 
 include(":app")

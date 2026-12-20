@@ -72,7 +72,9 @@ import com.example.domain.PeriodFilter
 import com.example.ui.state.FilterState
 import com.example.ui.theme.JuggrecColors
 import com.example.ui.theme.TabularNumStyle
+import androidx.compose.ui.platform.LocalContext
 import com.example.ui.util.DateUtils
+import com.example.ui.util.HapticsHelper
 
 @Composable
 fun ModelHeaderBar(
@@ -81,6 +83,7 @@ fun ModelHeaderBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     val dropdownCd = stringResource(R.string.cd_model_dropdown)
 
@@ -93,64 +96,49 @@ fun ModelHeaderBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(0.9f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(colors.accent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "7",
-                                style = TabularNumStyle.copy(
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onAccent,
-                                ),
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                color = colors.accent,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = colors.accent,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(0.85f),
+                )
 
-                Box(modifier = Modifier.weight(1.3f)) {
+                Box(modifier = Modifier.weight(1.35f)) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { expanded = true }
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                HapticsHelper.vibrateOnClick(context)
+                                expanded = true
+                            }
                             .semantics { contentDescription = dropdownCd }
                             .testTag("model_selector_button"),
                         color = colors.surfaceElevated,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, colors.outlineStrong),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = selectedModel.displayName,
                                 style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 13.sp,
                                     color = if (selectedModel == JugglerModel.ALL) colors.accent else colors.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                 ),
@@ -162,7 +150,7 @@ fun ModelHeaderBar(
                                 imageVector = Icons.Rounded.ArrowDropDown,
                                 contentDescription = null,
                                 tint = colors.accent,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -178,7 +166,7 @@ fun ModelHeaderBar(
                                 text = {
                                     Text(
                                         text = model.displayName,
-                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                        style = MaterialTheme.typography.bodyMedium.copy(
                                             color = if (isSelected) colors.accent else colors.textPrimary,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         ),
@@ -190,11 +178,12 @@ fun ModelHeaderBar(
                                             imageVector = Icons.Rounded.Check,
                                             contentDescription = null,
                                             tint = colors.accent,
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 } else null,
                                 onClick = {
+                                    HapticsHelper.vibrateOnClick(context)
                                     expanded = false
                                     onModelSelected(model)
                                 },
@@ -222,6 +211,7 @@ fun FilterPanel(
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val context = LocalContext.current
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
     val hasActiveFilters = filter.period != PeriodFilter.ALL ||
@@ -232,25 +222,28 @@ fun FilterPanel(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             // Order: 今月・今週・今日・全期間
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PeriodButton(
                     label = stringResource(R.string.filter_month),
                     selected = filter.period == PeriodFilter.MONTH,
-                    onClick = { onPeriodSelected(PeriodFilter.MONTH) },
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.MONTH)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_month"),
@@ -258,7 +251,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_week),
                     selected = filter.period == PeriodFilter.WEEK,
-                    onClick = { onPeriodSelected(PeriodFilter.WEEK) },
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.WEEK)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_week"),
@@ -266,7 +262,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_today),
                     selected = filter.period == PeriodFilter.TODAY,
-                    onClick = { onPeriodSelected(PeriodFilter.TODAY) },
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.TODAY)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_today"),
@@ -274,7 +273,10 @@ fun FilterPanel(
                 PeriodButton(
                     label = stringResource(R.string.filter_all),
                     selected = filter.period == PeriodFilter.ALL && filter.startDate == null && filter.endDate == null,
-                    onClick = { onPeriodSelected(PeriodFilter.ALL) },
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        onPeriodSelected(PeriodFilter.ALL)
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_period_all"),
@@ -283,24 +285,36 @@ fun FilterPanel(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DateFilterButton(
                     label = stringResource(R.string.filter_start_date),
                     value = filter.startDate,
-                    onClick = { pickingStart = true },
-                    onClear = if (filter.startDate != null) ({ onStartDateChange(null) }) else null,
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        pickingStart = true
+                    },
+                    onClear = if (filter.startDate != null) ({
+                        HapticsHelper.vibrateOnClick(context)
+                        onStartDateChange(null)
+                    }) else null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_start_date_button"),
                 )
-                Text(text = "〜", color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                Text(text = "〜", color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                 DateFilterButton(
                     label = stringResource(R.string.filter_end_date),
                     value = filter.endDate,
-                    onClick = { pickingEnd = true },
-                    onClear = if (filter.endDate != null) ({ onEndDateChange(null) }) else null,
+                    onClick = {
+                        HapticsHelper.vibrateOnClick(context)
+                        pickingEnd = true
+                    },
+                    onClear = if (filter.endDate != null) ({
+                        HapticsHelper.vibrateOnClick(context)
+                        onEndDateChange(null)
+                    }) else null,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("filter_end_date_button"),
@@ -315,56 +329,73 @@ fun FilterPanel(
                 ) {
                     Text(
                         text = stringResource(R.string.filter_tags_label),
-                        style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                        style = MaterialTheme.typography.labelSmall.copy(color = colors.textSecondary),
                     )
                     if (hasActiveFilters) {
-                        TextButton(
-                            onClick = onReset,
-                            modifier = Modifier.testTag("filter_reset_button"),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
+                                    HapticsHelper.vibrateOnClick(context)
+                                    onReset()
+                                }
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .testTag("filter_reset_button"),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.FilterAltOff,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                tint = colors.accent,
+                                modifier = Modifier.size(14.dp),
                             )
-                            Spacer(Modifier.width(4.dp))
-                            Text(text = stringResource(R.string.filter_reset))
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.filter_reset),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = colors.accent,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
                         }
                     }
                 }
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     masterTags.forEach { tag ->
                         val selected = tag in filter.requiredTags
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onToggleTag(tag) },
-                            label = {
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    ),
-                                )
+                        Surface(
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                onToggleTag(tag)
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colors.surfaceElevated,
-                                labelColor = colors.textSecondary,
-                                selectedContainerColor = colors.accentMuted,
-                                selectedLabelColor = colors.accent,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = colors.outlineSubtle,
-                                selectedBorderColor = colors.accent,
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (selected) colors.accentMuted else colors.surfaceElevated,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) colors.accent else colors.outlineSubtle,
                             ),
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 32.dp)
                                 .testTag("filter_tag_chip_$tag"),
-                        )
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 11.sp,
+                                        color = if (selected) colors.accent else colors.textSecondary,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             } else if (hasActiveFilters) {
@@ -372,17 +403,31 @@ fun FilterPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(
-                        onClick = onReset,
-                        modifier = Modifier.testTag("filter_reset_button"),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable {
+                                HapticsHelper.vibrateOnClick(context)
+                                onReset()
+                            }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .testTag("filter_reset_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FilterAltOff,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            tint = colors.accent,
+                            modifier = Modifier.size(14.dp),
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text(text = stringResource(R.string.filter_reset))
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(R.string.filter_reset),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = colors.accent,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
                     }
                 }
             }
@@ -421,18 +466,19 @@ private fun PeriodButton(
     val colors = JuggrecColors.current
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .heightIn(min = 34.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (selected) colors.accent else colors.surfaceElevated,
         border = BorderStroke(1.dp, if (selected) colors.accent else colors.outlineSubtle),
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 12.sp,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) colors.onAccent else colors.textPrimary,
                 ),
                 maxLines = 1,
@@ -453,17 +499,17 @@ private fun DateFilterButton(
     val colors = JuggrecColors.current
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .heightIn(min = 34.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = colors.surfaceElevated,
         border = BorderStroke(1.dp, if (value != null) colors.accent.copy(alpha = 0.6f) else colors.outlineSubtle),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 10.dp, end = if (onClear != null) 2.dp else 10.dp),
+                .padding(start = 8.dp, end = if (onClear != null) 4.dp else 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -475,13 +521,13 @@ private fun DateFilterButton(
                     imageVector = Icons.Outlined.CalendarToday,
                     contentDescription = null,
                     tint = if (value != null) colors.accent else colors.textMuted,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(14.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Text(
                     text = value ?: label,
                     style = TabularNumStyle.copy(
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         color = if (value != null) colors.textPrimary else colors.textMuted,
                     ),
                     maxLines = 1,
@@ -489,12 +535,18 @@ private fun DateFilterButton(
                 )
             }
             if (onClear != null) {
-                IconButton(onClick = onClear) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onClear),
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.cd_clear_date),
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }

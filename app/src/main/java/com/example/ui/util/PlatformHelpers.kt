@@ -65,4 +65,8 @@ object HapticsHelper {
             }
         }
     }
+
+    fun vibrateOnClick(context: Context) {
+        vibrateTick(context, durationMs = 15L)
+    }
 }

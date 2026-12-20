@@ -28,6 +28,8 @@ data class RecordJsonDto(
     val bbR: Int = 0,
     val rbS: Int = 0,
     val rbC: Int = 0,
+    val grape: Int = 0,
+    val cherry: Int = 0,
     val selTags: List<String> = emptyList(),
 ) {
     fun toDomain(): PlayRecord = PlayRecord(
@@ -44,6 +46,8 @@ data class RecordJsonDto(
         bbR = bbR,
         rbS = rbS,
         rbC = rbC,
+        grape = grape,
+        cherry = cherry,
         selTags = selTags,
     )
 
@@ -62,6 +66,8 @@ data class RecordJsonDto(
             bbR = record.bbR,
             rbS = record.rbS,
             rbC = record.rbC,
+            grape = record.grape,
+            cherry = record.cherry,
             selTags = record.selTags,
         )
     }
@@ -246,6 +252,8 @@ object BackupCodec {
             bbR = parseInt(map["bbR"]).coerceAtLeast(0),
             rbS = parseInt(map["rbS"]).coerceAtLeast(0),
             rbC = parseInt(map["rbC"]).coerceAtLeast(0),
+            grape = parseInt(map["grape"]).coerceAtLeast(0),
+            cherry = parseInt(map["cherry"]).coerceAtLeast(0),
             selTags = selTags.toList(),
         )
     }

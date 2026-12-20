@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -65,10 +66,12 @@ import com.example.data.local.AppThemeMode
 import com.example.domain.ChartPoint
 import com.example.domain.DomainCalculator
 import com.example.domain.PeriodFilter
+import com.example.domain.PeriodSummary
 import com.example.ui.components.FilterPanel
 import com.example.ui.state.FilterState
 import com.example.ui.theme.JuggrecColors
 import com.example.ui.theme.TabularNumStyle
+import com.example.ui.util.HapticsHelper
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -78,6 +81,7 @@ import kotlin.math.roundToInt
 fun ChartScreen(
     filter: FilterState,
     masterTags: List<String>,
+    summary: PeriodSummary = DomainCalculator.summarize(emptyList()),
     chartPoints: List<ChartPoint>,
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
@@ -90,66 +94,71 @@ fun ChartScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = JuggrecColors.current
+    val context = LocalContext.current
     var selectedIndex by remember(chartPoints) {
         mutableStateOf(if (chartPoints.isNotEmpty()) chartPoints.lastIndex else null)
     }
 
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            FilterPanel(
-                filter = filter,
-                masterTags = masterTags,
-                onPeriodSelected = onPeriodSelected,
-                onStartDateChange = onStartDateChange,
-                onEndDateChange = onEndDateChange,
-                onToggleTag = onToggleFilterTag,
-                onReset = onResetFilters,
-            )
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterPanel(
+            filter = filter,
+            masterTags = masterTags,
+            onPeriodSelected = onPeriodSelected,
+            onStartDateChange = onStartDateChange,
+            onEndDateChange = onEndDateChange,
+            onToggleTag = onToggleFilterTag,
+            onReset = onResetFilters,
+        )
 
-            if (chartPoints.isEmpty()) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, colors.outlineSubtle),
+        if (chartPoints.isEmpty()) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.outlineSubtle),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ShowChart,
-                            contentDescription = null,
-                            tint = colors.textMuted,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.chart_empty_title),
-                            style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
-                        )
-                        Text(
-                            text = stringResource(R.string.chart_empty_body),
-                            style = MaterialTheme.typography.bodyMedium.copy(color = colors.textSecondary),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ShowChart,
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.chart_empty_title),
+                        style = MaterialTheme.typography.titleSmall.copy(color = colors.textPrimary),
+                    )
+                    Text(
+                        text = stringResource(R.string.chart_empty_body),
+                        style = MaterialTheme.typography.bodySmall.copy(color = colors.textSecondary),
+                    )
                 }
-            } else {
-                val peak = remember(chartPoints) { chartPoints.maxOf { it.cumulativeDiff } }
-                val trough = remember(chartPoints) { chartPoints.minOf { it.cumulativeDiff } }
-                val finalDiff = chartPoints.last().cumulativeDiff
+            }
+        } else {
+            val peak = remember(chartPoints) { chartPoints.maxOf { it.cumulativeDiff } }
+            val trough = remember(chartPoints) { chartPoints.minOf { it.cumulativeDiff } }
+            val finalDiff = chartPoints.last().cumulativeDiff
+            val payoutColor = when {
+                summary.payoutPercent == null -> colors.textPrimary
+                summary.payoutPercent >= 100.0 -> colors.win
+                else -> colors.loss
+            }
 
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     ChartStatTile(
                         label = stringResource(R.string.chart_summary_peak),
@@ -163,13 +172,27 @@ fun ChartScreen(
                         color = if (trough < 0) colors.loss else colors.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     ChartStatTile(
                         label = stringResource(R.string.chart_summary_final),
                         value = DomainCalculator.formatSignedDiff(finalDiff),
                         color = if (finalDiff > 0) colors.win else if (finalDiff < 0) colors.loss else colors.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
+                    ChartStatTile(
+                        label = stringResource(R.string.summary_payout),
+                        value = summary.payoutText,
+                        color = payoutColor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("chart_payout_tile"),
+                    )
                 }
+            }
 
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
@@ -276,40 +299,46 @@ fun ChartScreen(
             // Settings Section: Theme selector (Dark / Light)
             Card(
                 colors = CardDefaults.cardColors(containerColor = colors.surface),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, colors.outlineSubtle),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Palette,
                             contentDescription = null,
                             tint = colors.accent,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = stringResource(R.string.setting_theme_title),
-                            style = MaterialTheme.typography.titleMedium.copy(color = colors.textPrimary),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         ThemeOptionButton(
                             label = stringResource(R.string.setting_theme_dark),
                             icon = Icons.Outlined.DarkMode,
                             selected = themeMode == AppThemeMode.DARK,
-                            onClick = { onThemeModeChange(AppThemeMode.DARK) },
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                onThemeModeChange(AppThemeMode.DARK)
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("theme_option_dark"),
@@ -318,7 +347,10 @@ fun ChartScreen(
                             label = stringResource(R.string.setting_theme_light),
                             icon = Icons.Outlined.LightMode,
                             selected = themeMode == AppThemeMode.LIGHT,
-                            onClick = { onThemeModeChange(AppThemeMode.LIGHT) },
+                            onClick = {
+                                HapticsHelper.vibrateOnClick(context)
+                                onThemeModeChange(AppThemeMode.LIGHT)
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("theme_option_light"),
@@ -329,32 +361,34 @@ fun ChartScreen(
 
             // Backup Button at bottom of Settings & Chart tab
             Button(
-                onClick = onOpenBackup,
+                onClick = {
+                    HapticsHelper.vibrateOnClick(context)
+                    onOpenBackup()
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.accentMuted,
                     contentColor = colors.accent,
                 ),
                 border = BorderStroke(1.dp, colors.accent),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 44.dp)
                     .testTag("open_backup_button"),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.ImportExport,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.button_backup),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-        }
+            Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -409,16 +443,19 @@ private fun ChartStatTile(
     Surface(
         modifier = modifier,
         color = colors.surface,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, colors.outlineSubtle),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(color = colors.textSecondary),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.5.sp,
+                    color = colors.textSecondary,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
